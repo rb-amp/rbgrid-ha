@@ -15,18 +15,23 @@ What you get:
 | **Prices tab** (hubs with dynamic-price firmware) | The hub's own price loop, configured and watched from Home Assistant: primary and backup provider from the hub's catalogue (Energy-Charts, Nord Pool, EnergyZero, Octopus Agile, … or Home Assistant as a local source), bidding zone, spot formula and floors, sell-price mode; the price per 15-minute period as the hub books it (chart + table with provenance), the current rank and signal flags; **cheap windows** (threshold / cheapest periods of the day / cheapest before a deadline) that the hub computes and reports — automations in Home Assistant do the switching. A **Hub time** card sets the hub's time zone (POSIX string, one click to take Home Assistant's zone): a fresh hub runs on UTC, so tariff zones and daily windows would otherwise switch at UTC midnight. |
 | **Hub health** | Uptime, reset reason, Wi-Fi signal, free memory and the running firmware image/partition on the Overview; after an OTA that the bootloader rolled back the panel says so. |
 
-The entities themselves (grid power, energy in/out, cost, prices, tariff zone, per-point power /
-current / energy / cost) come from the ESPHome integration; this integration adds what entities
-cannot express.
+This integration is the hub's user interface in Home Assistant, not an optional extra. The hub's
+entities (grid power, energy in/out, cost, prices, tariff zone, per-point power / current / energy /
+cost) arrive through the ESPHome integration, which only carries the connection — but a fresh hub has
+no points, so those entities read nothing until points exist, and points, modules and the tariff are
+set up here, in the panel. See [The first point](#the-first-point-where-the-numbers-come-from).
 
 ## Requirements
 
 - Home Assistant **2026.1 or later** (ESPHome action responses).
-- The hub running the ESPHome build of RBgrid: the `rbgrid` ESPHome component from
-  [rb-amp/rbgrid-esphome](https://github.com/rb-amp/rbgrid-esphome) (v1.2.0 or later; install,
-  YAML, entities and the `rbgrid_cmd` reference are in that repository's `esphome/README.md` and
-  `esphome/RBGRID_CMD.md`), adopted by the **ESPHome integration** (it is discovered automatically;
-  one click "Configure"). In the hub's YAML:
+- The hub running the ESPHome build of RBgrid from
+  [rb-amp/rbgrid-esphome](https://github.com/rb-amp/rbgrid-esphome) (v1.2.0 or later). The usual
+  way is the **ready-made image** flashed from the browser — no YAML, no compiler; the steps are in
+  that repository's `esphome/README.md` → *Install*. The hub is then adopted by the **ESPHome
+  integration** (it is discovered automatically; one click "Configure").
+
+  Only if you build the hub into your own ESPHome YAML do you add the component yourself (the
+  entities and the `rbgrid_cmd` reference are in `esphome/README.md` and `esphome/RBGRID_CMD.md`):
 
   ```yaml
   external_components:
@@ -40,12 +45,19 @@ cannot express.
 
 ## Install
 
-**HACS:** add `https://github.com/rb-amp/rbgrid-ha` as a custom repository (type *Integration*),
-install *RBgrid*, restart Home Assistant.
+RBgrid is **not in the HACS default list**: searching HACS for it finds nothing until you add the
+repository yourself.
 
-Issues and questions: <https://github.com/rb-amp/rbgrid-ha/issues>.
+**HACS:** HACS → *Integrations* → ⋮ → *Custom repositories* → add `https://github.com/rb-amp/rbgrid-ha`,
+category *Integration* → install **RBgrid** → restart Home Assistant.
 
 **Manual:** copy `custom_components/rbgrid` into `<config>/custom_components/`, restart.
+
+Installing only puts the code in place. The hub is added in the next step, the wizard, on
+*Settings → Devices & services*, where the integration appears as **RBgrid**. The sequence is one
+and the same whichever guide you follow: adopt the hub in ESPHome → install RBgrid → run its wizard.
+
+Issues and questions: <https://github.com/rb-amp/rbgrid-ha/issues>.
 
 ## Set up (the wizard)
 
@@ -68,6 +80,40 @@ Issues and questions: <https://github.com/rb-amp/rbgrid-ha/issues>.
 Done: the **RBgrid Hub** panel is in the sidebar (also at `/rbgrid`), statistics import starts
 within a minute, and the Energy dashboard shows the hub after the next full hour (statistics are
 imported at hh:02).
+
+## The first point (where the numbers come from)
+
+The wizard ends with the panel open and twelve empty point names. That is normal: a fresh hub knows
+no modules and has no points, and until a point exists nothing is measured. Two steps, both in the
+panel:
+
+1. **Network tab → the module.** In the *I2C buses* table press **Scan** on bus 0. The addresses
+   that answer appear with their model and an **Add** button; press it, and the module is listed in
+   the modules table as *present*. "Nothing found" means the module is not seen on the bus: check the
+   four wires and the bus pins (ESP32 SDA 25 / SCL 26, ESP32-S3 SDA 8 / SCL 9) and that the module
+   is powered — *Troubleshooting* in the package README has the rest. ESP-NOW nodes are not added
+   here by hand: **Pair** in the ESP-NOW card, and the node creates its own points when it pairs.
+2. **Points tab → Add point.** The button is enabled as soon as a module channel has no point yet
+   (disabled otherwise, with the reason in its tooltip). The dialog asks for three things: the
+   **sensor channel** (module, address, channel, the clamp it carries), a **name**, and the **role** —
+   *Main supply* for the grid input (its import and export become the hub's grid totals and cost),
+   *Device load* for a circuit, *Renewable source* or *Storage system* for generation and batteries.
+   *Reuse a retired point* appears only when the hub holds deleted points whose history you may want
+   to continue. **Save.**
+
+What happens next: the hub creates the point at once, no restart. Its row on *Points* and *Overview*
+shows power and current within seconds (the hub publishes slot values every 3 s), the integration
+enables the slot's entities and its *Point N* sub-device a few seconds later, and energy and cost
+count from that moment. Hourly rows appear on the *History* tab after the next full hour and go into
+long-term statistics at hh:02; the Energy dashboard shows the hub from then on. **Edit** on the row
+sets the rest: phase, rated power and breaker rating (for the overload hint), *invert sign* when the
+clamp sits the other way round, and the **CT clamp model** on modules that allow it. Enter your rates
+on the *Tariff* tab — until then the hub prices with its demo plan and the Overview says so.
+
+On the 1.2.0 image, restart the hub once after you have created your points (its ESPHome device page
+→ *Restart*): a point created at runtime books the last 15 minutes of each hour into the next hour
+until the next boot. Live values and the lifetime counters are not affected, only the hourly history
+rows; the next package image removes the step.
 
 Where to find things afterwards:
 
