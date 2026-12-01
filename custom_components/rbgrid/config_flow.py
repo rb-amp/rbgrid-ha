@@ -35,6 +35,9 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 from .const import (
@@ -44,6 +47,7 @@ from .const import (
     CONF_NAME,
     DOMAIN,
     ESPHOME_DOMAIN,
+    OPT_NODE_MANIFEST,
     OPT_PRICE_ENTITY,
     OPT_PRICE_UNIT,
     OPT_SETUP_ENERGY,
@@ -230,6 +234,7 @@ class RbgridOptionsFlow(OptionsFlow):
                 OPT_PRICE_UNIT: user_input.get(OPT_PRICE_UNIT, "major"),
                 OPT_SETUP_ENERGY: bool(user_input.get(OPT_SETUP_ENERGY, False)),
                 OPT_SYNC_CURRENCY: bool(user_input.get(OPT_SYNC_CURRENCY, False)),
+                OPT_NODE_MANIFEST: (user_input.get(OPT_NODE_MANIFEST) or "").strip() or None,
             }
             return self.async_create_entry(title="", data=options)
         cur = self.config_entry.options
@@ -247,6 +252,9 @@ class RbgridOptionsFlow(OptionsFlow):
                 ),
                 vol.Optional(OPT_SETUP_ENERGY, default=False): bool,
                 vol.Optional(OPT_SYNC_CURRENCY, default=False): bool,
+                vol.Optional(OPT_NODE_MANIFEST, description={"suggested_value": cur.get(OPT_NODE_MANIFEST)}): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.URL)
+                ),
             }
         )
         return self.async_show_form(

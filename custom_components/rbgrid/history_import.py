@@ -38,7 +38,8 @@ from .hub import RbgridHub
 _LOGGER = logging.getLogger(__name__)
 
 HOUR = 3600
-SERIES_LIMIT = 720  # device cap
+SERIES_LIMIT = 720  # device cap per reply
+SERIES_MAX_PAGES = 4  # 4 x 720 h = 120 days, past what the device keeps
 _MAX_PER_HOUR = {"wh_in": 1e8, "wh_out": 1e8, "cost": 1e6, "revenue": 1e6}  # per-hour sanity caps
 
 _KINDS: dict[str, tuple[str, str]] = {
@@ -129,6 +130,19 @@ async def async_import_unit(
     series = await hub.async_series(unit, "hour", ts_from=ts_from, limit=SERIES_LIMIT)
     cols, rows = series.get("cols") or [], series.get("rows") or []
     currency = currency or series.get("currency")
+    # The device answers newest first and caps one reply at SERIES_LIMIT rows, so a gap longer than that
+    # (Home Assistant off for weeks) would lose its oldest hours: page backwards while a page comes back full.
+    # ``to`` is exclusive on the row's end stamp, so the pages do not overlap.
+    pages = 1
+    ts_col = cols.index("ts") if "ts" in cols else 0
+    while len(rows) >= SERIES_LIMIT and pages < SERIES_MAX_PAGES:
+        oldest_end = min(int(r[ts_col]) for r in rows if r and r[ts_col])
+        older = await hub.async_series(unit, "hour", ts_from=ts_from, ts_to=oldest_end, limit=SERIES_LIMIT)
+        more = older.get("rows") or []
+        if not more:
+            break
+        rows = rows + more
+        pages += 1
     if not rows:
         return {kind: 0 for kind in _KINDS}
     if not currency:

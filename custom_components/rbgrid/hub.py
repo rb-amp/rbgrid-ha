@@ -54,6 +54,34 @@ _LOGGER = logging.getLogger(__name__)
 _ESPHOME_ERR = re.compile(r"^Failed to execute the action call \S+ on \S+: (?P<msg>.*)$", re.S)
 _POINT_DEVICE = re.compile(r"Point (?P<slot>\d+)$")
 
+
+def canon_key(name: str) -> str:
+    """Entity-map key for an ESPHome entity name, insensitive to the component's spelling.
+
+    Component 1.2.0 names entities "Energy in"; later builds use Title Case ("Energy In") — the ESPHome unique_id
+    (v3) carries the name verbatim, HA migrates it by the stable key, and the registry's ``original_name`` follows.
+    Keys are normalised to the 1.2.0 spelling so the panel and the integration match both.
+    """
+    return name[:1].upper() + name[1:].lower() if name else name
+
+
+# Registry names (``name``) the integration gives the energy counters so a model, a dashboard and the Energy panel read
+# the direction in the user's words (level A convention §2.2; core: Energy in = into the point, Energy out = out of it).
+_HUB_NAMES = {
+    "Energy in": "Grid Import",
+    "Energy out": "Grid Export",
+    "Energy in today": "Grid Import Today",
+    "Energy out today": "Grid Export Today",
+    "Cost": "Import Cost",
+    "Cost today": "Import Cost Today",
+}
+_ROLE_NAMES = {
+    "MAIN_SUPPLY": {"Energy in": "Import", "Energy out": "Export"},
+    "RENEWABLE_SOURCE": {"Energy in": "Standby Draw", "Energy out": "Production"},
+    "STORAGE_SYSTEM": {"Energy in": "Charge", "Energy out": "Discharge"},
+}
+_LOAD_NAMES = {"Energy in": "Consumption", "Energy out": "Backfeed"}
+
 # Read sections that may be cached between calls
 _CACHEABLE = {"schema", "sensors", "units", "tariff", "system", "i2c", "espnow"}
 # Commands that change the device configuration (drop the read cache)
@@ -132,6 +160,8 @@ class RbgridHub:
     _replay_task: Any = None
     runtime_options: Any = None  # options the running hub was built with (see __init__._runtime_options)
     signal: Any = None  # signal.RbgridSignalCoordinator (cheap windows / flags / rank), set by async_setup_entry
+    nodes: Any = None  # nodes.RbgridNodesCoordinator (ESP-NOW nodes, firmware updates), set by async_setup_entry
+    service_device_id: str | None = None  # the integration's own "<hub> · RBgrid" device (parent of the node devices)
 
     @classmethod
     def from_entry(cls, hass: HomeAssistant, entry: ConfigEntry) -> RbgridHub:
@@ -173,14 +203,33 @@ class RbgridHub:
             names.append(str(live))
         return names
 
+    def _esphome_service(self) -> tuple[Any, Any] | None:
+        """The device's own ``rbgrid_cmd`` action as ESPHome holds it: ``(runtime_data, UserService)``.
+
+        ESPHome keeps the actions a device declared in its entry's runtime data, so this binds the
+        command channel to the right device even after a re-flash under a new name (the registered
+        ``esphome.<old name>_rbgrid_cmd`` keeps the old name while the device's name changed).
+        """
+        entry = self.esphome_entry
+        runtime = getattr(entry, "runtime_data", None) if entry else None
+        services = getattr(runtime, "services", None)
+        client = getattr(runtime, "client", None)
+        if not isinstance(services, dict) or client is None or not hasattr(client, "execute_service"):
+            return None
+        for service in services.values():
+            if getattr(service, "name", None) == ACTION_SUFFIX.lstrip("_"):
+                return runtime, service
+        return None
+
     @property
     def esphome_device_name(self) -> str | None:
         """ESPHome ``esphome: name:`` of the device (drives the action name).
 
         Candidates: the name stored in the ESPHome entry, the live one, and the name that
         resolved last time (ESPHome keeps the action under the name it had when the device
-        first connected, even after the entry's stored name follows a rename). As a last
-        resort an ``esphome.*_rbgrid_cmd`` action no other hub claims is taken.
+        first connected, even after the entry's stored name follows a rename). Never a guess
+        from "free" actions: that bound one hub's commands to another hub's device after both
+        were re-flashed under new names.
         """
         names = self._esphome_names()
         last = getattr(self, "_action_device_name", None)
@@ -190,20 +239,6 @@ class RbgridHub:
             if self.hass.services.has_service(ESPHOME_DOMAIN, name.replace("-", "_") + ACTION_SUFFIX):
                 self._action_device_name = name
                 return name
-        claimed = {
-            n.replace("-", "_")
-            for other in self.hass.config_entries.async_entries(DOMAIN)
-            if other.entry_id != self.entry.entry_id
-            for n in (getattr(getattr(other, "runtime_data", None), "_esphome_names", list)() or [])
-        }
-        free = [
-            key[: -len(ACTION_SUFFIX)]
-            for key in self.hass.services.async_services_for_domain(ESPHOME_DOMAIN)
-            if key.endswith(ACTION_SUFFIX) and key[: -len(ACTION_SUFFIX)] not in claimed
-        ]
-        if len(free) == 1:
-            self._action_device_name = free[0].replace("_", "-")
-            return self._action_device_name
         return names[0] if names else None
 
     @property
@@ -223,7 +258,9 @@ class RbgridHub:
 
     @property
     def action_registered(self) -> bool:
-        """True once ESPHome has registered the action in HA."""
+        """True once the device's ``rbgrid_cmd`` action is known to HA (directly or as a registered action)."""
+        if self._esphome_service() is not None:
+            return True
         action = self.action_name
         return bool(action) and self.hass.services.has_service(ESPHOME_DOMAIN, action)
 
@@ -234,8 +271,9 @@ class RbgridHub:
             "device_id": self.device_id,
             "mac": self.mac,
             "name": self.name,
-            "esphome_name": self.esphome_device_name,
+            "esphome_name": (self._esphome_names() or [self.esphome_device_name])[-1],
             "action": self.action_name,
+            "direct": self._esphome_service() is not None,
             "available": self.available,
             "action_registered": self.action_registered,
             "config_version": self.last_config_version,
@@ -247,7 +285,34 @@ class RbgridHub:
 
     # ------------------------------------------------------------------ commands
     async def _raw(self, command: Mapping[str, Any]) -> dict[str, Any]:
-        """One action call; returns the raw response object."""
+        """One action call; returns the raw response object.
+
+        Preferred path: the device's own action through ESPHome's client for this entry (bound
+        by entry, not by name). Fallback: the registered ``esphome.<name>_rbgrid_cmd`` action.
+        """
+        payload = {"command": json.dumps(command, separators=(",", ":"), ensure_ascii=False)}
+        if (direct := self._esphome_service()) is not None:
+            runtime, service = direct
+            if not getattr(runtime, "available", False):
+                raise RbgridError(f"{self.name}: device offline")
+            try:
+                resp = await runtime.client.execute_service(service, payload, return_response=True)
+            except TimeoutError as err:
+                raise RbgridError("Timeout waiting for the device's response") from err
+            except Exception as err:  # noqa: BLE001 — aioesphomeapi connection errors
+                raise RbgridError(str(err) or type(err).__name__) from err
+            if resp is None:
+                raise RbgridError("No response from the device")
+            if not getattr(resp, "success", False):
+                raise RbgridError(str(getattr(resp, "error_message", "") or "action failed"))
+            raw = getattr(resp, "response_data", b"") or b""
+            try:
+                response = json.loads(raw) if raw else {}
+            except ValueError as err:
+                raise RbgridError(f"Invalid JSON response: {err}") from err
+            if not isinstance(response, dict):
+                raise RbgridError(f"Unexpected response type {type(response).__name__}")
+            return response
         action = self.action_name
         if action is None:
             raise RbgridError("ESPHome device not found for this hub")
@@ -257,7 +322,7 @@ class RbgridHub:
             response = await self.hass.services.async_call(
                 ESPHOME_DOMAIN,
                 action,
-                {"command": json.dumps(command, separators=(",", ":"), ensure_ascii=False)},
+                payload,
                 blocking=True,
                 return_response=True,
             )
@@ -366,8 +431,10 @@ class RbgridHub:
             self._cache[cache_key] = _CacheItem(time.monotonic(), reply)
         return reply
 
-    async def async_get(self, section: str, **extra: Any) -> Any:
-        """``{"cmd":"get","section":S, ...}`` → the bare device reply."""
+    async def async_get(self, section: str, *, fresh: bool = False, **extra: Any) -> Any:
+        """``{"cmd":"get","section":S, ...}`` → the bare device reply. ``fresh`` skips the read cache."""
+        if fresh:
+            self._cache.pop(section, None)
         return (await self.async_call({"cmd": "get", "section": section, **extra})).data
 
     async def async_series(
@@ -413,7 +480,7 @@ class RbgridHub:
                 devices[device.id] = m.group("slot") if m else device.name or device.id
         for device_id, slot in devices.items():
             for ent in er.async_entries_for_device(ent_reg, device_id, include_disabled_entities=True):
-                key = ent.original_name or ent.unique_id.rsplit("/", 1)[-1]
+                key = canon_key(ent.original_name or ent.unique_id.rsplit("/", 1)[-1])
                 item = {
                     "entity_id": ent.entity_id,
                     "unique_id": ent.unique_id,
@@ -469,6 +536,7 @@ class RbgridHub:
         ("fw:", "firmware"),
         ("boot:", "boot"),
         ("evlog:", "boot"),
+        ("espnow ota", "node_ota"),
         ("tariff", "tariff"),
         ("reverse", "reverse_flow"),
         ("bus stuck", "bus_stuck"),
@@ -624,7 +692,7 @@ class RbgridHub:
         ent_reg = er.async_get(self.hass)
         dev_reg = dr.async_get(self.hass)
         slots = self.entity_map()["slots"]
-        counts = {"enabled": 0, "disabled": 0, "probes": 0}
+        counts = {"enabled": 0, "disabled": 0, "probes": 0, "named": 0}
         for slot, ents in slots.items():
             name_ent = ents.get("Name")
             if name_ent is None:
@@ -639,6 +707,8 @@ class RbgridHub:
                 continue
             state = self.hass.states.get(name_ent["entity_id"])
             bound = bool(state and state.state not in ("", "unknown", "unavailable"))
+            # The probe answers but holds no point: the slot is free (not just the hub being offline)
+            free = bool(state and state.state in ("", "unknown"))
             for key, item in ents.items():
                 if key == "Name":
                     continue
@@ -651,15 +721,98 @@ class RbgridHub:
                 elif slot in disable_slots and not bound and entry.disabled_by is None:
                     ent_reg.async_update_entity(item["entity_id"], disabled_by=er.RegistryEntryDisabler.INTEGRATION)
                     counts["disabled"] += 1
+            device = dev_reg.async_get(name_ent["device_id"])
             if bound:
-                device = dev_reg.async_get(name_ent["device_id"])
                 if device and device.disabled_by == dr.DeviceEntryDisabler.INTEGRATION:
                     dev_reg.async_update_device(device.id, disabled_by=None)
-        if counts["enabled"] or counts["disabled"] or counts["probes"]:
+                if device and state and self._name_slot_device(dev_reg, device, slot, state.state):
+                    counts["named"] += 1
+            elif (slot in disable_slots or free) and device and self._name_slot_device(dev_reg, device, slot, None):
+                # also after a point vanished outside the integration (re-flash, another UI): the sub-device
+                # gets its plain "Point N" back instead of keeping the old point's name
+                counts["named"] += 1
+        try:
+            counts["renamed"] = await self._async_apply_direction_names(ent_reg, slots)
+        except Exception:  # noqa: BLE001 — hub offline or no units section: names stay as they are
+            _LOGGER.debug("RBgrid %s: direction names not applied", self.name, exc_info=True)
+        if any(counts.values()):
             _LOGGER.info("RBgrid %s: point slots synced (%s)", self.name, counts)
         if counts["probes"]:
             self._schedule_slot_sync(45.0)
         return counts
+
+    async def async_unit_roles(self) -> dict[str, str]:
+        """``{point name: role}`` from the hub's ``units`` section (raises when the hub does not answer)."""
+        units = await self.async_get("units")
+        while isinstance(units, dict) and isinstance(units.get("data"), dict) and "units" not in units:
+            units = units["data"]
+        return {str(u.get("name")): str(u.get("role")) for u in (units.get("units") or []) if isinstance(u, dict)}
+
+    async def _async_apply_direction_names(self, ent_reg: er.EntityRegistry, slots: dict[str, dict[str, Any]]) -> int:
+        """Give the energy counters direction names (registry ``name``) by role; a user's own name is never touched."""
+        roles = await self.async_unit_roles()
+        ours: dict[str, str] = dict(self.entry.data.get("entity_names") or {})
+        wanted: dict[str, str | None] = {}
+        for key, target in _HUB_NAMES.items():
+            item = self.entity_map()["hub"].get(key)
+            if item:
+                wanted[item["entity_id"]] = target
+        for slot, ents in slots.items():
+            name_ent = ents.get("Name")
+            state = self.hass.states.get(name_ent["entity_id"]) if name_ent else None
+            bound = bool(state and state.state not in ("", "unknown", "unavailable"))
+            role = roles.get(state.state) if bound and state else None
+            table = (_ROLE_NAMES.get(role) if role else None) or (_LOAD_NAMES if bound else {})
+            for key in ("Energy in", "Energy out"):
+                item = ents.get(key)
+                if item:
+                    wanted[item["entity_id"]] = table.get(key)  # None = give the name back
+        changed = 0
+        for entity_id, target in wanted.items():
+            entry = ent_reg.async_get(entity_id)
+            if entry is None:
+                continue
+            current, mine = entry.name, ours.get(entity_id)
+            if target:
+                if current == target:
+                    ours[entity_id] = target
+                    continue
+                if current is not None and current != mine:
+                    continue  # the user renamed it by hand
+                ent_reg.async_update_entity(entity_id, name=target)
+                ours[entity_id] = target
+                changed += 1
+            elif current is not None and current == mine:
+                ent_reg.async_update_entity(entity_id, name=None)
+                ours.pop(entity_id, None)
+                changed += 1
+        if ours != (self.entry.data.get("entity_names") or {}):
+            self.hass.config_entries.async_update_entry(self.entry, data={**self.entry.data, "entity_names": ours})
+        return changed
+
+    # The ESPHome sub-device of a slot is compiled as "<hub> Point N"; HA builds every entity's friendly name from the
+    # device name, so "Point 3 Power" says nothing about the kitchen. The integration writes the point's name into the
+    # sub-device's ``name_by_user`` (entity ids are untouched, history continues). A name the user typed by hand is
+    # never overwritten: only ``None`` or a name the integration set earlier (remembered in the entry) is replaced,
+    # and a freed slot gets its "Point N" back.
+    def _name_slot_device(self, dev_reg: dr.DeviceRegistry, device: dr.DeviceEntry, slot: str, point_name: str | None) -> bool:
+        set_names: dict[str, str] = dict(self.entry.data.get("slot_names") or {})
+        ours = set_names.get(slot)
+        current = device.name_by_user
+        if point_name:
+            if current == point_name:
+                return False
+            if current is not None and current != ours:
+                return False  # the user's own name wins
+            dev_reg.async_update_device(device.id, name_by_user=point_name)
+            set_names[slot] = point_name
+        else:
+            if current is None or current != ours:
+                return False
+            dev_reg.async_update_device(device.id, name_by_user=None)
+            set_names.pop(slot, None)
+        self.hass.config_entries.async_update_entry(self.entry, data={**self.entry.data, "slot_names": set_names})
+        return True
 
     @callback
     def _on_hub_state(self, event: Event) -> None:

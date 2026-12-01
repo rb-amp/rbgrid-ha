@@ -39,6 +39,7 @@ from .const import (
     CONF_ESPHOME_ENTRY_ID,
     CONF_MAC,
     DOMAIN,
+    OPT_NODE_MANIFEST,
     OPT_PRICE_ENTITY,
     OPT_PRICE_UNIT,
     OPT_SETUP_ENERGY,
@@ -52,8 +53,9 @@ from .const import (
     STATIC_URL,
     VERSION,
 )
-from .signal import RbgridSignalCoordinator
 from .hub import RbgridHub
+from .nodes import RbgridNodesCoordinator
+from .signal import RbgridSignalCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -105,7 +107,7 @@ def _resolve_hub(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 def _runtime_options(options: dict) -> tuple:
     """The options whose change needs a reload (one-shot flags do not)."""
-    return (options.get(OPT_PRICE_ENTITY), options.get(OPT_PRICE_UNIT))
+    return (options.get(OPT_PRICE_ENTITY), options.get(OPT_PRICE_UNIT), options.get(OPT_NODE_MANIFEST))
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RbgridConfigEntry) -> bool:
@@ -119,13 +121,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: RbgridConfigEntry) -> bo
     # Cheap windows / price flags / rank as entities: polled every minute and on price events
     hub.signal = RbgridSignalCoordinator(hass, hub)
     await hub.signal.async_refresh()  # no raise: a hub without dynamic prices or offline just has no data yet
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # ESP-NOW nodes and their firmware: polled every five minutes, the release manifest every twelve hours
+    hub.nodes = RbgridNodesCoordinator(hass, hub)
+    await hub.nodes.async_refresh()
+    entry.async_create_background_task(hass, hub.nodes.async_start(), f"rbgrid {hub.name} node firmware manifest")
 
     # The hub itself belongs to the ESPHome entry (a device has one owner), so the integration gets
     # its own small service device: it gives the integration page a device link and a "Visit" button
     # that opens the panel (homeassistant:// URLs open internal pages). Identifiers only — no MAC
-    # connection, or the device registry would merge it into the ESPHome device.
-    dr.async_get(hass).async_get_or_create(
+    # connection, or the device registry would merge it into the ESPHome device. The node devices hang
+    # under it (via_device), so it exists before the platforms add entities.
+    hub.service_device_id = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, hub.mac)},
         manufacturer="rbgrid",
@@ -134,7 +140,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: RbgridConfigEntry) -> bo
         sw_version=VERSION,
         configuration_url=f"homeassistant://{PANEL_URL_PATH}",
         entry_type=dr.DeviceEntryType.SERVICE,
-    )
+    ).id
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     failing = {"import": False}
 
@@ -245,3 +252,16 @@ async def async_unload_entry(hass: HomeAssistant, entry: RbgridConfigEntry) -> b
         frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
         hass.data.pop(_PANEL, None)
     return True
+
+
+async def async_remove_config_entry_device(hass: HomeAssistant, entry: RbgridConfigEntry, device: dr.DeviceEntry) -> bool:
+    """A node's device can be deleted from the UI once the node is no longer paired with the hub."""
+    hub = getattr(entry, "runtime_data", None)
+    prefix = f"{entry.data[CONF_MAC]}_node_"
+    for domain, ident in device.identifiers:
+        if domain == DOMAIN and str(ident).startswith(prefix):
+            key = str(ident)[len(prefix):]
+            nodes = getattr(hub, "nodes", None)
+            paired = any(key == n_key for n_key in (str(n.get("mac", "")).lower().replace(":", "") for n in (nodes.nodes() if nodes else [])))
+            return not paired
+    return False

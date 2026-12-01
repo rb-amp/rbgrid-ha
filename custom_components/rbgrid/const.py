@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 DOMAIN = "rbgrid"
 VERSION = "0.2.8"
 
@@ -16,6 +18,7 @@ OPT_SETUP_ENERGY = "setup_energy"
 OPT_SYNC_CURRENCY = "sync_currency"  # wizard: write Home Assistant's currency into the hub's tariff plan once  # wizard: configure the Energy dashboard with this hub
 OPT_PRICE_ENTITY = "price_entity"  # HA price sensor pushed to the hub as external prices
 OPT_PRICE_UNIT = "price_unit"  # "major" (EUR/kWh) or "cents"
+OPT_NODE_MANIFEST = "node_manifest_url"  # where the latest node firmware is announced (empty = the RBgrid releases)
 
 # ESPHome side
 ESPHOME_DOMAIN = "esphome"
@@ -40,5 +43,11 @@ GET_CACHE_TTL = 15.0
 # Reply over this many bytes comes in base64 parts (device rule, informational)
 PARTS_THRESHOLD = 4000
 
-PLATFORMS = ["binary_sensor", "sensor"]  # the integration's own entities (cheap windows, price flags, rank)
+PLATFORMS = ["binary_sensor", "sensor", "update"]  # the integration's own entities (cheap windows, price flags, rank, node firmware)
 SIGNAL_EVENT = f"{DOMAIN}_event_{{}}"  # .format(entry_id)
+
+# ESP-NOW node firmware: the manifest published with every RBgrid release (one image per chip)
+NODE_MANIFEST_URL = "https://github.com/rb-amp/RBgrid/releases/latest/download/node-manifest.json"
+NODE_RELEASES_URL = "https://github.com/rb-amp/RBgrid/releases"
+NODE_MANIFEST_INTERVAL = timedelta(hours=12)
+NODE_MANIFEST_RETRY = 600  # s after a failed read

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -18,6 +18,7 @@ class RbgridRank(RbgridSignalEntity, SensorEntity):
 
     _attr_name = "Price rank today"
     _attr_icon = "mdi:podium"
+    _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator: RbgridSignalCoordinator) -> None:
         super().__init__(coordinator, "rank_buy")

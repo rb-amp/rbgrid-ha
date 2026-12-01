@@ -17,7 +17,7 @@
         "title": "Set up {name}",
         "description": "{model} · {sw}. The RBgrid panel appears in the sidebar and the hub's hourly history is imported into long-term statistics automatically.",
         "data": {
-          "setup_energy": "Configure the Energy dashboard with this hub (grid import/export, cost and export value from the hub, every point as an individual device)",
+          "setup_energy": "Configure the Energy dashboard with this hub (grid import/export, cost and export value from the hub, load points as individual devices, renewable points as solar, storage points as a battery)",
           "sync_currency": "Set the hub's tariff plan to Home Assistant's currency ({currency}) — the hub and Home Assistant must use one currency, there is no conversion"
         }
       }
@@ -42,7 +42,8 @@
           "price_entity": "Price sensor pushed to the hub as external price (Nord Pool, ENTSO-e, Tibber… — leave empty to use the hub's tariff plan only)",
           "price_unit": "Unit of that sensor",
           "setup_energy": "Configure the Energy dashboard with this hub again",
-          "sync_currency": "Write Home Assistant's currency ({currency}) into the hub's tariff plan now"
+          "sync_currency": "Write Home Assistant's currency ({currency}) into the hub's tariff plan now",
+          "node_manifest_url": "Node firmware manifest URL — where the latest ESP-NOW node firmware is announced (leave empty for the official RBgrid releases)"
         }
       }
     }

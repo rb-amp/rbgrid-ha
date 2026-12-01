@@ -39,7 +39,7 @@ set up here, in the panel. See [The first point](#the-first-point-where-the-numb
     - source:
         type: git
         url: https://github.com/rb-amp/rbgrid-esphome
-        ref: v1.2.0   # the release tag of the image on your hub
+        ref: v1.3.1   # the release tag of the image on your hub
         path: esphome/components
       components: [rbgrid]
   ```
@@ -118,7 +118,7 @@ on the *Tariff* tab — until then the hub prices with its demo plan and the Ove
 On the 1.2.0 image, restart the hub once after you have created your points (its ESPHome device page
 → *Restart*): a point created at runtime books the last 15 minutes of each hour into the next hour
 until the next boot. Live values and the lifetime counters are not affected, only the hourly history
-rows; the next package image removes the step.
+rows; package images 1.3.1 and later book it correctly from the start.
 
 Where to find things afterwards:
 

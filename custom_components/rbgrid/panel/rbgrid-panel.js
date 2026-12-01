@@ -22,7 +22,7 @@ const STR = {
     buyPrice: "Buy price", sellPrice: "Sell price", zone: "Tariff zone", configVersion: "Config version", clock: "Clock", clockSet: "set", clockUnset: "not set",
     demoTariff: "demo tariff plan", voltage: "Voltage", frequency: "Frequency", boot: "Last boot", refresh: "Refresh", loading: "Loading…",
     name: "Name", role: "Role", source: "Source", slot: "Slot", power: "Power", current: "Current", energy: "Energy", state: "State", actions: "Actions",
-    present: "present", absent: "absent", edit: "Edit", delete: "Delete", rebind: "Rebind", addPoint: "Add point", noFreeSensors: "Every sensor channel already has a point. Connect another rbAmp module (Network tab) to add one.",
+    present: "present", absent: "absent", edit: "Edit", delete: "Delete", rebind: "Rebind", addPoint: "Add point", noFreeSensors: "Every sensor channel already has a point. Connect another rbAmp module (Network tab) to add one.", noSensorsYet: "No sensor channels yet: add an rbAmp module on the Network tab (Scan → Add) or pair a node.",
     confirmDelete: "Delete point “{name}”? Its hourly history stays on the device flash but is no longer reachable, and its long-term statistics in Home Assistant stop growing.",
     confirmTitle: "Please confirm", yesDelete: "Yes, delete", yesContinue: "Continue", hShortName: "Up to 8 characters for tight layouts (the web app's tiles)", hGroup: "Points with the same group number are summed in the web app (0 = no group)",
     hInvert: "Tick when the clamp is mounted the other way round and the point shows negative power while consuming", hRated: "Nameplate power — used for the overload hint, not for measuring", hMaxCur: "Breaker rating — used for the overload hint", hPhase: "Which phase(s) the point measures",
@@ -54,8 +54,8 @@ const STR = {
     zones: "Zones", zoneId: "Zone", buy: "Buy /kWh", sell: "Sell /kWh", conditions: "Conditions", enabled: "Enabled", active: "active now", placeholder: "This is the device's demo plan — replace it with your supplier's rates.",
     advanced: "Advanced: edit the plan as JSON", invalidJson: "Invalid JSON", tariffSaved: "Tariff plan applied", allIn: "all-in (fees + VAT)",
     i2c: "I2C buses and rbAmp modules", bus: "Bus", pins: "Pins", up: "up", down: "down", notConfigured: "not configured", scan: "Scan", add: "Add", addr: "Address", model: "Model", fw: "Firmware", pointsOn: "Points",
-    changePins: "Change pins", sda: "SDA", scl: "SCL", rebootPending: "A restart is pending: pin changes apply after the device restarts.", scanResult: "Found on bus {bus}: {list}", nothingFound: "Nothing answered on bus {bus}",
-    espnow: "ESP-NOW nodes", nodes: "Nodes", pair: "Pair (3 min)", pairCancel: "Cancel pairing", pairingOpen: "Pairing open, {s} s left", pairingClosed: "Pairing closed", chan: "Wi-Fi channel", paired: "paired",
+    changePins: "Change pins", sda: "SDA", scl: "SCL", rebootPending: "A restart is pending: pin changes apply after the device restarts.", scanResult: "Found on bus {bus}: {list}", nothingFound: "Nothing answered on bus {bus}", moveToBus: "Move to bus {bus}", moveConfirm: "Move module {module} to bus {bus}? Its points stay bound to it; the module must be wired to that bus.",
+    espnow: "ESP-NOW nodes", nodes: "Nodes", nodeUpdating: "update: {state} {p}%", nodeUpdateFailed: "update failed", nodeUpdateHint: "Node firmware is updated from the node's Firmware entity in Home Assistant (Settings → Devices).", pair: "Pair (3 min)", pairCancel: "Cancel pairing", pairingOpen: "Pairing open, {s} s left", pairingClosed: "Pairing closed", chan: "Wi-Fi channel", paired: "paired",
     mac: "MAC", rssi: "RSSI", lastSeen: "Seen", period: "Period", disable: "Disable", enable: "Enable", remove: "Remove", channels: "Inputs", confirmRemove: "Remove node {mac}? Its points lose their source.",
     unit: "Point", range: "Range", h24: "24 h", d7: "7 days", d30: "30 days", d365: "365 days", hour: "hour", day: "day", week: "week", month: "month", year: "year",
     noRows: "No stored rows for this range.", importStats: "Import into HA statistics", imported: "Imported into long-term statistics", quality: "Quality", interval: "Interval", durationS: "Duration",
@@ -72,7 +72,7 @@ const STR = {
     buyPrice: "Цена покупки", sellPrice: "Цена продажи", zone: "Тарифная зона", configVersion: "Версия конфигурации", clock: "Часы", clockSet: "установлены", clockUnset: "не установлены",
     demoTariff: "демо-тариф", voltage: "Напряжение", frequency: "Частота", boot: "Последний запуск", refresh: "Обновить", loading: "Загрузка…",
     name: "Имя", role: "Роль", source: "Источник", slot: "Слот", power: "Мощность", current: "Ток", energy: "Энергия", state: "Состояние", actions: "Действия",
-    present: "есть", absent: "нет", edit: "Изменить", delete: "Удалить", rebind: "Перепривязать", addPoint: "Добавить точку", noFreeSensors: "У каждого канала датчика уже есть точка. Чтобы добавить ещё одну, подключите модуль rbAmp (вкладка «Сеть»).",
+    present: "есть", absent: "нет", edit: "Изменить", delete: "Удалить", rebind: "Перепривязать", addPoint: "Добавить точку", noFreeSensors: "У каждого канала датчика уже есть точка. Чтобы добавить ещё одну, подключите модуль rbAmp (вкладка «Сеть»).", noSensorsYet: "Каналов датчиков пока нет: добавьте модуль rbAmp на вкладке «Сеть» (Сканировать → Добавить) или привяжите узел.",
     confirmDelete: "Удалить точку «{name}»? Её почасовая история останется во флеш-памяти устройства, но станет недоступна, а её долгосрочная статистика в Home Assistant перестанет пополняться.",
     confirmTitle: "Подтвердите", yesDelete: "Да, удалить", yesContinue: "Продолжить", hShortName: "До 8 символов для тесных мест (плитки веб-приложения)", hGroup: "Точки с одним номером группы суммируются в веб-приложении (0 — без группы)",
     hInvert: "Отметьте, если клещи надеты наоборот и точка показывает отрицательную мощность при потреблении", hRated: "Паспортная мощность — для подсказки о перегрузке, не для измерения", hMaxCur: "Номинал автомата — для подсказки о перегрузке", hPhase: "Какую фазу (фазы) измеряет точка",
@@ -82,7 +82,7 @@ const STR = {
     zoneHours: "Часы", from: "с", to: "до",
     prices: "Цены", dynPrices: "Динамические цены", priceNow: "Цена сейчас", priceState: "Состояние", sourceNow: "Источник сейчас", validUntil: "Цены известны до", lastFetch: "Последняя загрузка", nextFetch: "Следующая загрузка", lastError: "Последняя ошибка",
     rank: "ранг", ofPeriods: "из {n} периодов сегодня", cheapNow: "сейчас дёшево", sellLowNow: "цена продажи низкая", provider: "Провайдер", backupProvider: "Запасной провайдер", noBackup: "нет", zoneSel: "Ценовая зона", haClass: "Что присылает Home Assistant",
-    classSpot: "спот (биржевая цена, сборы и НДС добавляет план)", classAllIn: "полная (цена как в счёте)", factor: "Коэффициент", markup: "Наценка, {cur}/кВт·ч", zonesStack: "Прибавлять ставку зоны плана к споту (сетевые сборы по времени суток)", hourlyMean: "Считать каждую четверть по средней цене её часа",
+    classSpot: "спот (биржевая цена, сборы и НДС добавляет план)", classAllIn: "полная (цена как в счёте)", factor: "Коэффициент", markup: "Надбавка, {cur}/кВт·ч", zonesStack: "Прибавлять ставку зоны плана к споту (сетевые сборы по времени суток)", hourlyMean: "Считать каждую четверть по средней цене её часа",
     floorBuy: "Минимальная цена покупки (пусто = нет)", floorSell: "Минимальная цена продажи (пусто = нет)", sellMode: "Цена продажи", sellSource: "от провайдера, иначе из плана", sellPlan: "из плана", sellFormula: "формула: сырая × k − сбор", kSell: "k", feedinFee: "Сбор за отдачу, {cur}/кВт·ч",
     product: "Продукт на покупку", exportProduct: "Продукт на отдачу (пусто = нет)", token: "Токен (хранится на хабе, не показывается)", tokenSet: "токен сохранён", dynEnabled: "Динамические цены включены", dynOff: "Выключено: действуют только отправки из Home Assistant, как раньше",
     dynSaved: "Настройки цен применены", attribution: "Источник данных", resolved: "Цены по 15 минут", provSource: "провайдер", provBackup: "запасной", provHa: "из HA", provPlan: "план", raw: "сырая", allInBuy: "покупка (полная)", sellCol: "продажа", now: "сейчас", showAll: "показать все периоды", showNext: "показать только ближайшие 6 часов",
@@ -104,8 +104,8 @@ const STR = {
     zones: "Зоны", zoneId: "Зона", buy: "Покупка /кВт·ч", sell: "Продажа /кВт·ч", conditions: "Условия", enabled: "Включена", active: "активна сейчас", placeholder: "Это демо-план устройства — замените его тарифами вашего поставщика.",
     advanced: "Расширенно: править план как JSON", invalidJson: "Некорректный JSON", tariffSaved: "Тарифный план применён", allIn: "полная (сборы + НДС)",
     i2c: "Шины I2C и модули rbAmp", bus: "Шина", pins: "Выводы", up: "работает", down: "не работает", notConfigured: "не настроена", scan: "Сканировать", add: "Добавить", addr: "Адрес", model: "Модель", fw: "Прошивка", pointsOn: "Точек",
-    changePins: "Сменить выводы", sda: "SDA", scl: "SCL", rebootPending: "Ожидается перезапуск: смена выводов применится после перезагрузки устройства.", scanResult: "На шине {bus} найдено: {list}", nothingFound: "На шине {bus} никто не ответил",
-    espnow: "Узлы ESP-NOW", nodes: "Узлы", pair: "Сопряжение (3 мин)", pairCancel: "Отменить сопряжение", pairingOpen: "Сопряжение открыто, осталось {s} с", pairingClosed: "Сопряжение закрыто", chan: "Канал Wi-Fi", paired: "сопряжено",
+    changePins: "Сменить выводы", sda: "SDA", scl: "SCL", rebootPending: "Ожидается перезапуск: смена выводов применится после перезагрузки устройства.", scanResult: "На шине {bus} найдено: {list}", nothingFound: "На шине {bus} никто не ответил", moveToBus: "Перенести на шину {bus}", moveConfirm: "Перенести модуль {module} на шину {bus}? Его точки остаются привязанными; модуль должен быть физически подключён к этой шине.",
+    espnow: "Узлы ESP-NOW", nodes: "Узлы", nodeUpdating: "обновление: {state} {p}%", nodeUpdateFailed: "обновление не удалось", nodeUpdateHint: "Прошивка узла обновляется через сущность Firmware узла в Home Assistant (Настройки → Устройства).", pair: "Сопряжение (3 мин)", pairCancel: "Отменить сопряжение", pairingOpen: "Сопряжение открыто, осталось {s} с", pairingClosed: "Сопряжение закрыто", chan: "Канал Wi-Fi", paired: "сопряжено",
     mac: "MAC", rssi: "RSSI", lastSeen: "Виден", period: "Период", disable: "Выключить", enable: "Включить", remove: "Удалить", channels: "Входы", confirmRemove: "Удалить узел {mac}? Его точки потеряют источник.",
     unit: "Точка", range: "Диапазон", h24: "24 ч", d7: "7 дней", d30: "30 дней", d365: "365 дней", hour: "час", day: "день", week: "неделя", month: "месяц", year: "год",
     noRows: "Нет сохранённых строк за этот диапазон.", importStats: "Импортировать в статистику HA", imported: "Импортировано в долгосрочную статистику", quality: "Качество", interval: "Интервал", durationS: "Длительность",
@@ -165,6 +165,13 @@ select.hub { height:36px; background: var(--card-background-color,#fff); color: 
 main { padding:16px; max-width:1200px; margin:0 auto; box-sizing:border-box; }
 #busy { display:none; }
 .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:12px; align-items:start; }
+.grid.kpi { grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); align-items:stretch; margin-bottom:12px; }
+.grid.kpi > .card { margin-bottom:0; }
+.card.health .kvs { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); column-gap:32px; }
+.card.health .kv { justify-content:space-between; gap:12px; }
+.card.health .kv > span:first-child { flex:0 1 auto; }
+.card.health .kv > span:last-child { text-align:right; overflow-wrap:normal; white-space:nowrap; }
+.card.health .kv > span:last-child.wrap { white-space:normal; }
 .card { background: var(--card-background-color,#fff); border-radius: var(--ha-card-border-radius,12px); box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.2)); padding:14px 16px; box-sizing:border-box; margin-bottom:12px; }
 .card h2 { font-size:16px; font-weight:500; margin:0 0 10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; row-gap:8px; }
 .card h2 .sp { flex:1; }
@@ -354,12 +361,12 @@ class RbgridPanel extends HTMLElement {
       else if (tab === "tariff") { await Promise.all([this._load("tariff", "tariff"), this._load("price", "price", null, true), this._schema()]); const hubs = await this._hass.callWS({ type: "rbgrid/hubs" }); const h = hubs.find((x) => x.entry_id === this.s.hub.entry_id); if (h) this.s.hub = { ...this.s.hub, ...h }; }
       else if (tab === "prices") {
         await Promise.all([this._schema(), this._load("price", "price", null, true)]);
-        if (this._dynSupported()) { await Promise.all([this._load("dynprice", "dynprice", null, true), this._load("rules", "rules", null, true), this._load("signal", "signal", null, true), this._load("peaks", "peaks", null, true).catch(() => null), this._load("time", "time", null, true).catch(() => null)]); this.s.dyn = null; }
+        await this._load("time", "time", null, true).catch(() => null); if (this._dynSupported()) { await Promise.all([this._load("dynprice", "dynprice", null, true), this._load("rules", "rules", null, true), this._load("signal", "signal", null, true), this._load("peaks", "peaks", null, true).catch(() => null)]); this.s.dyn = null; }
         const hubs = await this._hass.callWS({ type: "rbgrid/hubs" }); const h = hubs.find((x) => x.entry_id === this.s.hub.entry_id); if (h) this.s.hub = { ...this.s.hub, ...h };
         if (stale()) return;
         this._timers.push(setInterval(() => this._refreshPrices(), 30000));
       }
-      else if (tab === "network") { await Promise.all([this._load("i2c", "i2c"), this._load("espnow", "espnow"), this._schema()]); if (stale()) return; if (this.s.data.espnow?.pairing_open) this._timers.push(setInterval(() => this._refreshEspnow(), 5000)); }
+      else if (tab === "network") { await Promise.all([this._load("i2c", "i2c"), this._load("espnow", "espnow"), this._schema()]); if (stale()) return; const nota = this.s.data.espnow?.node_ota; if (this.s.data.espnow?.pairing_open || (nota && !["confirmed", "failed"].includes(nota.state))) this._timers.push(setInterval(() => this._refreshEspnow(), 5000)); }
       else if (tab === "history") { await Promise.all([this._load("units", "units"), this._schema()]); if (!this.s.hist.unit) this.s.hist.unit = this._unitList()[0]?.hex || "0100"; await this._loadSeries(); }
       else if (tab === "events") { this.s.events = await this._hass.callWS({ type: "rbgrid/events", entry_id: this.s.hub.entry_id }); this._subscribeEvents(); }
     } catch (e) { if (!stale()) this.s.error = e.message; }
@@ -367,6 +374,13 @@ class RbgridPanel extends HTMLElement {
     this.render();
   }
   async _refreshTele() { try { await this._load("tele", "telemetry_data", null, true); this.render(); } catch (e) { /* keep last */ } }
+  _nodeOta(en, n) {
+    const o = en.node_ota; if (!o || o.mac !== n.mac) return "";
+    if (o.state === "failed") return ` <span class="badge fail" title="${esc(o.message || "")}">${this.t("nodeUpdateFailed")}</span>`;
+    if (o.state === "confirmed" || !o.state) return "";
+    const done = o.state === "downloading" ? o.received : o.sent; const p = o.size && done != null ? Math.round((100 * done) / o.size) : 0;
+    return ` <span class="badge">${this.t("nodeUpdating", { state: esc(o.state), p })}</span>`;
+  }
   async _refreshEspnow() { try { await this._load("espnow", "espnow", null, true); this.render(); } catch (e) { /* keep last */ } }
   async _refreshPrices() { if (this.s.dialog || this.s.dyn) return; try { await this._load("signal", "signal", null, true); if (this._dynSupported()) await this._load("rules", "rules", null, true); this.render(); } catch (e) { /* keep last */ } }
   _dynSupported() { return Boolean(this.s.schema?.capabilities?.dynamicTariffs); }
@@ -410,7 +424,9 @@ class RbgridPanel extends HTMLElement {
   _ticks(max, n = 4) { if (!(max > 0)) return [0]; const raw = max / n; const mag = 10 ** Math.floor(Math.log10(raw)); const step = [1, 2, 5, 10].map((k) => k * mag).find((k) => k >= raw) || mag; const out = []; for (let v = 0; v < max + step - 1e-9; v += step) out.push(Number(v.toFixed(6))); if (out[out.length - 1] < max) out.push(Number((out[out.length - 1] + step).toFixed(6))); return out; }
   _chartW() { return Math.max(320, Math.round((this._w || this.getBoundingClientRect().width || 1000) - (this._w && this._w < 700 ? 44 : 64))); }
   _currency() { return this.s.data.tariff?.data?.list?.[0]?.currency_code || this.s.data.tele?.system?.tariff?.currency || this._unitOf(this._hubSt("Cost")) || ""; }
-  _wh(v) { const n = num(v); if (n === null) return "—"; return Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(3)} kWh` : `${n.toFixed(1)} Wh`; }
+  _wh(v) { const n = num(v); if (n === null) return "—"; const a = Math.abs(n); return a >= 100000 ? `${(n / 1000).toFixed(1)} kWh` : a >= 1000 ? `${(n / 1000).toFixed(2)} kWh` : `${n.toFixed(1)} Wh`; }
+  // Energy state in Wh whatever unit the component reports (1.2.0: Wh; later builds: kWh)
+  _whOf(st) { const n = num(st?.state); if (n === null) return null; const u = st?.attributes?.unit_of_measurement; return u === "kWh" ? n * 1000 : u === "MWh" ? n * 1e6 : n; }
   _ts(unix) { return this._fmt(unix); }
   _qBits(q) { const out = []; for (let i = 0; i < Q_BITS.length; i++) if (q & (1 << i)) out.push(Q_BITS[i]); return out; }
   _lbl(table, key) { const lang = (this._hass?.language || "en").slice(0, 2); return (table[lang] || table.en)[key] || table.en[key] || esc(key); }
@@ -491,7 +507,7 @@ ${s.dialog ? this._rDialog() : ""}`;
     for (const el of this.shadowRoot.querySelectorAll("[data-live]")) {
       const [scope, slot, key, digits] = el.dataset.live.split("|");
       const st = scope === "hub" ? this._hubSt(key) : this._slotSt(slot, key);
-      if (digits === "wh" || digits === "money") { const n = num(st?.state); el.textContent = n === null || !st || st.state === "unavailable" ? "—" : digits === "wh" ? this._wh(n) : this._money(n, this._currency()); continue; }
+      if (digits === "wh" || digits === "money") { const n = digits === "wh" ? this._whOf(st) : num(st?.state); el.textContent = n === null || !st || st.state === "unavailable" ? "—" : digits === "wh" ? this._wh(n) : this._money(n, this._currency()); continue; }
       const v = this._val(st, Number(digits || 1));
       el.textContent = el.dataset.unit === "1" && v !== "—" ? `${v} ${this._unitOf(st)}` : v;
     }
@@ -511,14 +527,14 @@ ${s.dialog ? this._rDialog() : ""}`;
     const tele = this.s.data.tele || {}; const sys = tele.system || {}; const vbus = tele.units?.v_bus;
     const zone = this._hubSt("Tariff zone"); const clock = this._hubSt("Clock set"); const demo = this._hubSt("Demo tariff");
     const units = this._unitList(); const cur = this._currency(); const H = this.s.ents?.hub || {};
-    const whSpan = (key) => { const st = this._hubSt(key); const v = num(st?.state); return `<span data-live="hub||${esc(key)}|wh">${v === null ? "—" : this._wh(v)}</span>`; };
+    const whSpan = (key) => { const st = this._hubSt(key); const v = this._whOf(st); return `<span data-live="hub||${esc(key)}|wh">${v === null ? "—" : this._wh(v)}</span>`; };
     const moneySpan = (key) => { const st = this._hubSt(key); const v = num(st?.state); return `<span data-live="hub||${esc(key)}|money">${v === null ? "—" : this._money(v, cur)}</span>`; };
     const ps = this._hubSt("Price state")?.state; const psrc = this._hubSt("Price source")?.state;
     const vs = Object.entries(tele.units || {}).filter(([k, u]) => k !== "v_bus" && u && u.v != null).map(([, u]) => Math.round(u.v * 10)); const showV = vs.length > 1 && new Set(vs).size > 1;
     return `
-<div class="grid">
+<div class="grid kpi">
   <div class="card"><div class="eyebrow">${this.t("gridPower")}</div><div class="big">${this._liveSpan("hub", null, "Grid power", 0)}</div>
-    ${(() => { const pv = Object.entries(tele.units || {}).filter(([k, u]) => k !== "v_bus" && u && u.v != null && u.present !== false).map(([k, u]) => ({ k, u })); const multi = new Set(pv.map((x) => Math.round(x.u.v * 10))).size > 1 || pv.length >= 3; if (multi && pv.length > 1) { const lbl = (u) => u.ch_label || this._phaseName(units.find((x) => x.hex === u.unit_id)?.phase) || u.point || ""; return pv.slice(0, 3).map(({ u }) => `<div class="kv"><span>${this.t("voltage")} ${esc(lbl(u))}</span><span>${u.v.toFixed(1)} ${this.t("v")}</span></div>`).join(""); } return `<div class="kv"><span>${this.t("voltage")}</span><span>${vbus?.v != null ? `${vbus.v.toFixed(1)} ${this.t("v")}` : "—"}</span></div>`; })()}
+    ${(() => { const pv = Object.entries(tele.units || {}).filter(([k, u]) => k !== "v_bus" && u && u.v != null && u.present !== false).map(([k, u]) => ({ k, u })); const lbl = (u) => u.ch_label || this._phaseName(units.find((x) => x.hex === u.unit_id)?.phase) || u.point || ""; const seen = new Map(); for (const { u } of pv) if (!seen.has(lbl(u))) seen.set(lbl(u), u); const multi = seen.size > 1 && new Set(pv.map((x) => Math.round(x.u.v * 10))).size > 1; if (multi) { return Array.from(seen.values()).slice(0, 3).map((u) => `<div class="kv"><span>${this.t("voltage")} ${esc(lbl(u))}</span><span>${u.v.toFixed(1)} ${this.t("v")}</span></div>`).join(""); } return `<div class="kv"><span>${this.t("voltage")}</span><span>${vbus?.v != null ? `${vbus.v.toFixed(1)} ${this.t("v")}` : "—"}</span></div>`; })()}
     <div class="kv"><span>${this.t("frequency")}</span><span>${tele.freq != null ? `${esc(tele.freq)} ${this.t("hz")}` : "—"}</span></div></div>
   <div class="card"><div class="eyebrow">${this.t("energyIn")} · ${this.t("today")}</div><div class="big">${whSpan("Energy in today")}</div>
     <div class="kv"><span>${this.t("lifetime")}</span><span>${whSpan("Energy in")}</span></div>
@@ -530,18 +546,6 @@ ${s.dialog ? this._rDialog() : ""}`;
     <div class="kv"><span>${this.t("buyPrice")}, ${this.t("allIn")}</span><span>${this._liveSpan("hub", null, "Buy price", 4, false)} ${esc(cur)}${this.t("perKwh")}</span></div>
     <div class="kv"><span>${this.t("sellPrice")}</span><span>${this._liveSpan("hub", null, "Sell price", 4, false)} ${esc(cur)}${this.t("perKwh")}</span></div>
     ${H["Price state"] && ps && !["unavailable", "unknown"].includes(ps) ? `<div class="kv"><span>${this.t("dynPrices")}</span><span><a href="#" data-tab="prices">${esc(this.t(`ps_${esc(ps)}`) === `ps_${esc(ps)}` ? ps || "—" : this.t(`ps_${esc(ps)}`))}</a>${psrc && psrc !== "plan" ? ` · ${esc(this._provName(psrc.replace(/ \(backup\)$/, "")).replace(/_/g, " ").replace(/^energy charts$/i, "Energy-Charts").replace(/^energyzero$/i, "EnergyZero").replace(/^nordpool$/i, "Nord Pool").replace(/^ha$/i, "Home Assistant"))}` : ""}</span></div>` : ""}</div>
-  <div class="card"><div class="eyebrow">${this.t("health")}</div>
-    ${H["Uptime"] ? `<div class="kv"><span>${this.t("uptime")}</span><span>${this._uptime(this._hubSt("Uptime"))}</span></div>` : ""}
-    <div class="kv"><span>${this.t("clock")}</span><span>${clock?.state === "on" ? this.t("clockSynced") : clock?.state === "off" ? `⚠ ${this.t("clockUnsynced")}` : "—"}</span></div>
-    ${H["Modules online"] ? `<div class="kv"><span>${this.t("modules")}</span><span>${this._liveSpan("hub", null, "Modules online", 0, false)} / ${this._liveSpan("hub", null, "Modules", 0, false)}</span></div>` : ""}
-    ${H["Nodes online"] ? `<div class="kv"><span>${this.t("nodes")}</span><span>${this._liveSpan("hub", null, "Nodes online", 0, false)} / ${this._liveSpan("hub", null, "Nodes", 0, false)}</span></div>` : ""}
-    ${H["Wi-Fi signal"] ? `<div class="kv"><span>${this.t("wifi")}</span><span>${this._liveSpan("hub", null, "Wi-Fi signal", 0)}</span></div>` : ""}
-    ${H["Free heap"] ? `<div class="kv"><span>${this.t("freeHeap")}</span><span>${this._kb(this._hubSt("Free heap"))}</span></div>` : ""}
-    ${sys.boot ? `<div class="kv"><span>${this.t("boot")}</span><span>${this._fmt(sys.boot.ts)}</span></div>` : ""}
-    ${H["Reset reason"] && !["unavailable", "unknown"].includes(this._hubSt("Reset reason")?.state) ? `<div class="kv"><span>${this.t("resetReason")}</span><span>${esc(String(this._hubSt("Reset reason")?.state || "—").split(" (")[0])}</span></div>` : ""}
-    ${this.s.hub?.firmware?.image ? `<div class="kv"><span>${this.t("firmware")}</span><span>${esc(this.s.hub.firmware.image)}${this.s.hub.firmware.rolled_back ? ` · ⚠ ${this.t("rolledBack")}` : ""}</span></div>` : ""}
-    ${this.s.hub?.config_version ? `<div class="kv"><span>${this.t("configVersion2")}</span><span>${esc(this.s.hub.config_version)}</span></div>` : ""}
-  </div>
 </div>
 ${demo?.state === "on" ? `<div class="alert warn"><span class="ic">⚠</span><span class="body">${this.t("demoAlert")}</span><button class="b o s" data-tab="tariff">${this.t("openTariff")}</button></div>` : ""}
 ${this._loadVsSupply(units, tele)}
@@ -551,18 +555,31 @@ ${!units.length ? `<tr><td class="empty" colspan="${showV ? 10 : 9}">${this._onl
 ${units.map((u) => { const slot = this._slotByName(u.name); const tu = tele.units?.[u.hex]; const on = slot ? this._slotSt(slot, "Online") : null; const present = on && on.state !== "unknown" && on.state !== "unavailable" ? on.state === "on" : tu ? tu.present : null; return `<tr class="${present === false ? "dim" : ""}">
   <td>${slot ?? "—"}</td><td>${esc(u.name)}${u.hex === tele.main_unit ? ` <span class="badge">${this.t("mainInput")}</span>` : ""}</td><td>${this._roleName(u.role)}</td>
   ${showV ? `<td class="n">${tu?.v != null ? `${tu.v.toFixed(1)} V` : "—"}</td>` : ""}
-  <td class="n">${slot ? this._liveSpan("slot", slot, "Power", 1) : tu ? `${esc(tu.p_act)} W` : "—"}</td>
-  <td class="n">${slot ? this._liveSpan("slot", slot, "Current", 3) : tu?.i != null ? `${esc(tu.i)} A` : "—"}</td>
+  <td class="n">${slot ? this._liveSpan("slot", slot, "Power", 0) : tu ? `${esc(tu.p_act)} W` : "—"}</td>
+  <td class="n">${slot ? this._liveSpan("slot", slot, "Current", 2) : tu?.i != null ? `${esc(tu.i)} A` : "—"}</td>
   <td class="n">${slot ? this._liveSpan("slot", slot, "Energy in", 1) : tu ? this._wh(tu.e_in) : "—"}</td>
   <td class="n">${slot ? this._liveSpan("slot", slot, "Energy out", 1) : tu ? this._wh(tu.e_out) : "—"}</td>
   <td class="n">${slot ? `<span data-live="slot|${esc(slot)}|Cost|money">${this._money(num(this._slotSt(slot, "Cost")?.state), cur)}</span>` : tu?.cost_total != null ? this._money(tu.cost_total, tele.system?.tariff?.currency) : "—"}</td>
   <td>${present === null ? "—" : `<span class="badge ${present ? "ok" : ""}">${present ? this.t("present") : this.t("absent")}</span>`}</td></tr>`; }).join("")}
-</tbody></table></div></div>`;
+</tbody></table></div></div>
+<div class="card wide health"><div class="eyebrow">${this.t("health")}</div><div class="kvs">
+    ${H["Uptime"] ? `<div class="kv"><span>${this.t("uptime")}</span><span>${this._uptime(this._hubSt("Uptime"))}</span></div>` : ""}
+    <div class="kv"><span>${this.t("clock")}</span><span>${clock?.state === "on" ? this.t("clockSynced") : clock?.state === "off" ? `⚠ ${this.t("clockUnsynced")}` : "—"}</span></div>
+    ${H["Modules online"] ? `<div class="kv"><span>${this.t("modules")}</span><span>${this._liveSpan("hub", null, "Modules online", 0, false)} / ${this._liveSpan("hub", null, "Modules", 0, false)}</span></div>` : ""}
+    ${H["Nodes online"] ? `<div class="kv"><span>${this.t("nodes")}</span><span>${this._liveSpan("hub", null, "Nodes online", 0, false)} / ${this._liveSpan("hub", null, "Nodes", 0, false)}</span></div>` : ""}
+    ${H["Wi-Fi signal"] ? `<div class="kv"><span>${this.t("wifi")}</span><span>${this._liveSpan("hub", null, "Wi-Fi signal", 0)}</span></div>` : ""}
+    ${H["Free heap"] ? `<div class="kv"><span>${this.t("freeHeap")}</span><span>${this._kb(this._hubSt("Free heap"))}</span></div>` : ""}
+    ${sys.boot ? `<div class="kv"><span>${this.t("boot")}</span><span>${this._fmt(sys.boot.ts)}</span></div>` : ""}
+    ${H["Reset reason"] && !["unavailable", "unknown"].includes(this._hubSt("Reset reason")?.state) ? `<div class="kv"><span>${this.t("resetReason")}</span><span>${esc(String(this._hubSt("Reset reason")?.state || "—").split(" (")[0])}</span></div>` : ""}
+    ${this.s.hub?.firmware?.image ? `<div class="kv"><span>${this.t("firmware")}</span><span class="wrap">${esc(this.s.hub.firmware.image)}${this.s.hub.firmware.rolled_back ? ` · ⚠ ${this.t("rolledBack")}` : ""}</span></div>` : ""}
+    ${this.s.hub?.config_version ? `<div class="kv"><span>${this.t("configVersion2")}</span><span>${esc(this.s.hub.config_version)}</span></div>` : ""}
+</div></div>
+`;
   }
 
   _r_points() {
     const units = this._unitList(); const sensors = this.s.data.sensors?.sensors || []; const free = this._freeSensors();
-    return `<div class="card"><h2>${this.t("points")}<span class="sp"></span><button class="b o s" data-action="refresh">${this.t("refresh")}</button><button class="b s" data-action="dlg-create" ${free.length && this._online ? "" : `disabled title="${esc(this._online ? this.t("noFreeSensors") : this.t("offlineList"))}"`}>${this.t("addPoint")}</button></h2>
+    return `<div class="card"><h2>${this.t("points")}<span class="sp"></span><button class="b o s" data-action="refresh">${this.t("refresh")}</button><button class="b s" data-action="dlg-create" ${free.length && this._online ? "" : `disabled title="${esc(this._online ? this.t((this.s.data.sensors?.sensors || []).length ? "noFreeSensors" : "noSensorsYet") : this.t("offlineList"))}"`}>${this.t("addPoint")}</button></h2>
 ${!free.length && this._online && units.length ? `<p class="hint">${this.t("noFreeSensors")} ${this.t("espnowCreateHint")}</p>` : ""}
 <div class="tbl"><table><thead><tr><th>ID</th><th>${this.t("name")}</th><th>${this.t("role")}</th><th>${this.t("source")}</th><th class="n">${this.t("ratedPower")}</th><th class="n">${this.t("maxCurrent")}</th><th>${this.t("phase")}</th><th>${this.t("slot")}</th><th>${this.t("actions")}</th></tr></thead><tbody>
 ${!units.length ? `<tr><td class="empty" colspan="9">${this._online ? this.t("emptyPoints") : this.t("offlineList")}</td></tr>` : ""}
@@ -631,13 +648,14 @@ ${this.s.scan ? `<p>${this.s.scan.found?.length ? this.t("scanResult", { bus: th
 <h3 class="sub">${this.t("modules").replace(" online", "").replace(" онлайн", "")}</h3>
 <div class="tbl"><table><thead><tr><th>${this.t("module")}</th><th>${this.t("bus")}</th><th>${this.t("addr")}</th><th>${this.t("model")}</th><th>${this.t("fw")}</th><th class="n">${(i2c.modules || []).length && (i2c.modules || []).every((m) => m.metering_points != null) ? this.t("pointsOn") : this.t("boundInputs")}</th><th>${this.t("state")}</th></tr></thead><tbody>
 ${!(i2c.modules || []).length ? `<tr><td class="empty" colspan="7">${this.t("emptySensors")}</td></tr>` : ""}
-${(i2c.modules || []).map((m) => { const sm = (this.s.data.sensors?.modules || []).find((x) => x.module === m.module); return `<tr class="${m.present ? "" : "dim"}"><td>${esc(m.module)}</td><td>${esc(m.bus)}</td><td>${hexAddr(m.addr)}</td><td>${esc(m.model)}</td><td>${esc(sm?.fw_name || "")}</td><td class="n">${(i2c.modules || []).every((x) => x.metering_points != null) ? m.metering_points : m.points}</td><td><span class="badge ${m.present ? "ok" : ""}">${m.present ? this.t("present") : this.t("absent")}</span></td></tr>`; }).join("")}
+${(i2c.modules || []).map((m) => { const sm = (this.s.data.sensors?.modules || []).find((x) => x.module === m.module); return `<tr class="${m.present ? "" : "dim"}"><td>${esc(m.module)}</td><td>${esc(m.bus)}</td><td>${hexAddr(m.addr)}</td><td>${esc(m.model)}</td><td>${esc(sm?.fw_name || "")}</td><td class="n">${(i2c.modules || []).every((x) => x.metering_points != null) ? m.metering_points : m.points}</td><td><span class="badge ${m.present ? "ok" : ""}">${m.present ? this.t("present") : this.t("absent")}</span>${(i2c.buses || []).filter((b) => b.up && b.bus !== m.bus).map((b) => ` <button class="b o s" data-action="i2c-bus" data-arg="${esc(m.module)}" data-bus="${esc(b.bus)}">${this.t("moveToBus", { bus: b.bus })}</button>`).join("")}</td></tr>`; }).join("")}
 </tbody></table></div></div>
 <div class="card"><h2>${this.t("espnow")} <span class="badge ${en.running ? "ok" : "fail"}">${en.running ? this.t("up") : this.t("down")}</span><span class="sp"></span>${en.pairing_open ? `<button class="b o s" data-action="espnow" data-arg="pair_cancel">${this.t("pairCancel")}</button>` : `<button class="b ${en.running ? "" : "o"} s" data-action="espnow" data-arg="pair" ${en.enabled === "off" ? `disabled title="${this.t("espnowOff")}"` : ""}>${this.t("pair")}</button>`}</h2>
 <div class="legend" style="margin-bottom:8px"><span>${this.t("chan")}: ${en.channel ?? "—"}</span><span>·</span><span>${(en.nodes || []).length} ${this.t("paired")}</span><span>·</span><span>${en.pairing_open ? `<span class="badge ok">${this.t("pairingOpen", { s: en.pairing_left_s })}</span>` : this.t("pairingClosed")}</span></div>
+${(en.nodes || []).some((n) => n.version) ? `<p class="hint">${this.t("nodeUpdateHint")}</p>` : ""}
 <div class="tbl"><table><thead><tr><th>${this.t("mac")}</th><th>${this.t("state")}</th><th class="n">${this.t("rssi")}</th><th>${this.t("fw")}</th><th class="n">${this.t("period")}</th><th>${this.t("channels")}</th><th>${this.t("actions")}</th></tr></thead><tbody>
 ${!(en.nodes || []).length ? `<tr><td class="empty" colspan="7">${this.t("emptyNodes")}</td></tr>` : ""}
-${(en.nodes || []).map((n) => `<tr class="${n.disabled ? "dim" : ""}"><td>${esc(n.mac)}</td><td><span class="badge ${n.online && !n.disabled ? "ok" : ""}">${n.disabled ? this.t("disable") : n.online ? this.t("online") : this.t("offline")}</span>${n.config_state && n.config_state !== "applied" ? ` <span class="badge">${this.t("configState")}: ${esc(n.config_state)}</span>` : ""}</td><td class="n">${n.rssi_dbm ?? "—"}</td><td>${esc(n.fw || "")}</td><td class="n">${n.period_s ? `${n.period_s} s` : "—"}</td>
+${(en.nodes || []).map((n) => `<tr class="${n.disabled ? "dim" : ""}"><td>${esc(n.mac)}</td><td><span class="badge ${n.online && !n.disabled ? "ok" : ""}">${n.disabled ? this.t("disable") : n.online ? this.t("online") : this.t("offline")}</span>${n.config_state && n.config_state !== "applied" ? ` <span class="badge">${this.t("configState")}: ${esc(n.config_state)}</span>` : ""}${this._nodeOta(en, n)}</td><td class="n">${n.rssi_dbm ?? "—"}</td><td>${esc(n.version || n.fw || "")}${n.chip ? ` <span class="muted">${esc(n.chip)}</span>` : ""}</td><td class="n">${n.period_s ? `${n.period_s} s` : "—"}</td>
   <td>${(n.channels || []).map((c) => { const cfg = (n.config || []).find((x) => x.ch === c.ch) || {}; return `<label class="c"><input type="checkbox" data-change="node-ch" data-mac="${esc(n.mac)}" data-ch="${esc(c.ch)}" ${cfg.enabled !== false ? "checked" : ""}> ch${esc(c.ch)} ${c.unit_id ? hex4(c.unit_id) : ""} <span class="muted">${esc(this.s.schema?.enums?.ct_model?.[String(cfg.ct_code ?? c.ct_code)] || "")}</span></label>`; }).join("")}</td>
   <td class="row">${n.disabled ? `<button class="b o s" data-action="espnow" data-arg="enable" data-mac="${esc(n.mac)}">${this.t("enable")}</button>` : `<button class="b o s" data-action="espnow" data-arg="disable" data-mac="${esc(n.mac)}">${this.t("disable")}</button>`}<button class="b d s" data-action="espnow-remove" data-mac="${esc(n.mac)}">${this.t("remove")}</button></td></tr>`).join("")}
 </tbody></table></div></div>`;
@@ -744,7 +762,7 @@ ${tm.local ? `<div class="kv"><span>${this.t("localTime")}</span><span>${esc(tm.
   }
 
   _r_prices() {
-    if (!this._dynSupported()) return `<div class="card"><p class="muted">${this.t("noDyn")}</p></div>${this._rExtPrice()}`;
+    if (!this._dynSupported()) return `<div class="card"><p class="muted">${this.t("noDyn")}</p></div>${this._rHubTime()}${this._rExtPrice()}`;
     const dyn = this.s.data.dynprice || {}; const pr = this.s.data.price || {}; const sig = this.s.data.signal || {}; const cur = dyn.currency || pr.currency || this._currency();
     const st = dyn.price_state || pr.price_state || "disabled"; const srcNow = dyn.source_now || pr.source_now;
     const prov = this._prov(srcNow);
@@ -938,6 +956,7 @@ ${r.kind !== "threshold" ? `<label class="f">${this.t("durationSel")}${dur(r.per
       else if (a === "dlg-create") { this.s.dialog = { kind: "create" }; this.render(); }
       else if (a === "delete") { if (this.s.dialog) { this.s.dialog = null; } if (!(await this._confirm(this.t("confirmDelete", { name: el.dataset.name }), this.t("yesDelete")))) return; await this._call({ cmd: "unit", op: "delete", unit: arg }); this.s.msg = this.t("deleted"); this._invalidate("units", "sensors", "tele", "i2c"); await this._loadTab(); }
       else if (a === "scan") { const r = await this._call({ cmd: "set", section: "i2c", data: { op: "scan", bus: Number(arg) } }); const rep = r.data?.reply || r.reply || r; this.s.scan = { bus: Number(arg), found: rep.devices || rep.found || [], raw: r }; this.render(); }
+      else if (a === "i2c-bus") { const bus = Number(el.dataset.bus); if (!(await this._confirm(this.t("moveConfirm", { module: arg, bus })))) return; await this._call({ cmd: "set", section: "i2c", data: { op: "bus", module: Number(arg), bus } }); this.s.msg = this.t("saved"); this._invalidate("i2c", "sensors", "units"); await this._loadTab(); }
       else if (a === "i2c-add") { await this._call({ cmd: "set", section: "i2c", data: { op: "add", bus: Number(el.dataset.bus), addr: Number(arg) } }); this.s.scan = null; this.s.msg = this.t("saved"); this._invalidate("i2c", "sensors", "units"); await this._loadTab(); }
       else if (a === "espnow") { const data = { action: arg }; if (arg === "pair") data.seconds = 180; if (el.dataset.mac) data.mac = el.dataset.mac; await this._call({ cmd: "set", section: "espnow", data }); this._invalidate("espnow"); await this._loadTab(); }
       else if (a === "espnow-remove") { if (!(await this._confirm(this.t("confirmRemove", { mac: el.dataset.mac }), this.t("yesDelete")))) return; await this._call({ cmd: "set", section: "espnow", data: { action: "remove", mac: el.dataset.mac } }); this._invalidate("espnow", "units", "sensors"); await this._loadTab(); }

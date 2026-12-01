@@ -3,6 +3,31 @@
 All notable changes to the RBgrid Home Assistant integration. Dates are the day the change reached the test
 installation; versions follow `custom_components/rbgrid/manifest.json`.
 
+## 0.2.9 — 2026-12-01
+- Panel Overview: the four KPI cards share one height; the Points table moves up and **Hub health** becomes one wide card at the bottom (values no longer wrap mid-word). One voltage row per distinct phase/channel instead of three identical "Voltage 1" rows in a single-phase home. Watts without decimals, amps with two, kWh with two decimals (one above 100 kWh).
+- Statistics import pages backwards through the device's hourly series: one reply holds at most 720 rows (newest first), so after Home Assistant was off for more than 30 days the oldest hours of the gap were never fetched and stayed a hole in the long-term statistics; now up to 4 pages (120 days) are read per run.
+- Panel: the Hub time card (time zone, one click from Home Assistant's zone) is shown on the Prices tab also on a hub without dynamic prices; until now such a hub had no place in the panel to set its time zone.
+- Wizard and README: the Energy checkbox says what the setup really does (load points as individual devices, renewable points as solar, storage points as a battery) instead of "every point as an individual device" (loads only since 0.2.8).
+- Points: the disabled *Add point* button on a hub without any module or node now says so ("No sensor channels yet: add an rbAmp module on the Network tab") instead of "every channel already has a point".
+- README: install sequence in one place (HACS custom repository — not in the default list — then the wizard), the ready-made image before the YAML snippet, and a new section *The first point*: Network tab Scan → Add, Points tab Add point (sensor channel, name, role), what appears when, and the one-time restart on the 1.2.0 image.
+- ESP-NOW node firmware from Home Assistant: every paired node that reports its image version gets an **update** entity
+  ("<hub> Node XXXX" device, under the hub's RBgrid device). The installed version comes from the hub, the latest one
+  from the manifest published with each RBgrid release (one image per chip); *Install* makes the hub download the image
+  and send it to the node, with progress, and the result — confirmed, or the hub's reason for a failure — comes back to
+  the Install call. Nodes on older firmware without a version get no entity. Option: an own manifest URL for self-hosted
+  images. The Network tab shows the node's version and chip and the running update.
+- Command channel bound to the hub's own ESPHome entry: the integration now calls the device's `rbgrid_cmd` action through
+  ESPHome's client for that entry instead of guessing the `esphome.<name>_rbgrid_cmd` action by device name. After a
+  re-flash under a new name (factory image, `name_add_mac_suffix`) ESPHome keeps the action under the old name, and two
+  renamed hubs could end up sharing one action; the registered action remains the fallback on older cores.
+- A sub-device whose point vanished outside the integration (re-flash, another UI) gets its plain "Point N" name back.
+- Network tab: a module can be moved to another running I²C bus (ESPHome package 1.3.0, two buses).
+- Point sub-devices are named after the point: the slot's device gets the point's name as its user-set name as soon as the point is bound (entity ids and history untouched), and "Point N" comes back when the slot is freed. A name you typed yourself is never overwritten.
+- Energy dashboard setup adds renewable points as solar production (their "Energy out") and storage points as a battery (charge = "Energy in", discharge = "Energy out"), following the hub's direction convention; load points stay individual devices.
+- "Price rank today" records statistics (state class measurement).
+- Energy counters get direction names: on the hub "Grid Import", "Grid Export", "Grid Import Today", "Grid Export Today", "Import Cost", "Import Cost Today"; on a point, by its role, "Import"/"Export" (grid input), "Production" (renewable; its small "Energy in" becomes "Standby Draw"), "Charge"/"Discharge" (storage), "Consumption"/"Backfeed" (loads). Entity ids and history are untouched; a name you set yourself is kept.
+- Ready for the component's Title Case names and kWh units: the panel and the Energy setup find entities whatever the spelling, and energy is shown correctly in Wh or kWh.
+
 ## 0.2.8 — 2026-11-11
 - Energy dashboard setup adds only load points as individual devices: supply points (the grid input, also when split per phase), renewable and storage points are left out — they are the grid source or not consumption.
 - Cheap windows as entities: a binary sensor per rule ("<rule> window", on while active, with `active_until` / `next_start`), "Price cheap" and "Sell price low" flags and a "Price rank today" sensor, on the hub's device, refreshed every minute and on every price event. New blueprint *cheap window turns a switch on and off*. Hubs without dynamic prices get none of these.
