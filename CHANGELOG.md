@@ -3,6 +3,10 @@
 All notable changes to the RBgrid Home Assistant integration. Dates are the day the change reached the test
 installation; versions follow `custom_components/rbgrid/manifest.json`.
 
+## 0.2.10 — 2026-12-01
+- Statistics import reads the hub's hour records through `history` (paged by record offset, energy and money joined by time stamp) instead of `series`: the device's `series` only looks at its newest 720 records before applying the time window, so the 0.2.9 backward paging never reached older hours and an import or a catch-up after a long stop stopped at 30 days. Now the whole stored ring comes in (about 60 days of hours on current images). Hubs without `history` keep the series window.
+- Panel and log wording: "15-minute period" instead of "quarter"; code comments name the package release instead of a development build.
+
 ## 0.2.9 — 2026-12-01
 - Panel Overview: the four KPI cards share one height; the Points table moves up and **Hub health** becomes one wide card at the bottom (values no longer wrap mid-word). One voltage row per distinct phase/channel instead of three identical "Voltage 1" rows in a single-phase home. Watts without decimals, amps with two, kWh with two decimals (one above 100 kWh).
 - Statistics import pages backwards through the device's hourly series: one reply holds at most 720 rows (newest first), so after Home Assistant was off for more than 30 days the oldest hours of the gap were never fetched and stayed a hole in the long-term statistics; now up to 4 pages (120 days) are read per run.

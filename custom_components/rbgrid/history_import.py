@@ -1,10 +1,13 @@
 """Import the hub's stored history into Home Assistant long-term statistics.
 
 The device keeps per-period energy and money on flash (hour is the finest
-period). ``{"cmd":"series"}`` returns rows ``[ts, dur, wh_in, wh_out, cost,
-revenue, q]`` newest first, where ``ts`` is the END of the covered interval and
-``dur`` its length in seconds. A reboot splits an hour into two rows; both land
-in the same statistics hour here.
+period). ``{"cmd":"history"}`` pages the stored hour records by offset, newest
+first, for energy (``ec``/``es`` Wh in/out) and economics (``c``/``r`` money);
+they are joined by ``ts`` into series-shaped rows ``[ts, dur, wh_in, wh_out,
+cost, revenue, q]``, where ``ts`` is the END of the covered interval and ``dur``
+its length in seconds. A reboot splits an hour into two rows; both land in the
+same statistics hour here. (``series`` is the fallback: it only sees the newest
+720 records, so it cannot reach older hours.)
 
 Statistic ids (external statistics, source ``rbgrid``):
 
@@ -39,7 +42,9 @@ _LOGGER = logging.getLogger(__name__)
 
 HOUR = 3600
 SERIES_LIMIT = 720  # device cap per reply
-SERIES_MAX_PAGES = 4  # 4 x 720 h = 120 days, past what the device keeps
+HISTORY_PAGE = 720  # records per ``history`` reply (device cap)
+HISTORY_MAX_PAGES = 8  # 8 x 720 records: well past the ~60 days of hours the device keeps, reboots included
+_COLS = ["ts", "dur", "wh_in", "wh_out", "cost", "revenue", "q"]
 _MAX_PER_HOUR = {"wh_in": 1e8, "wh_out": 1e8, "cost": 1e6, "revenue": 1e6}  # per-hour sanity caps
 
 _KINDS: dict[str, tuple[str, str]] = {
@@ -80,6 +85,63 @@ def aggregate_hours(cols: list[str], rows: list[list[Any]]) -> dict[int, dict[st
             if col in idx and row[idx[col]] is not None:
                 bucket[kind] += float(row[idx[col]])
     return dict(out)
+
+
+async def _history_page(hub: RbgridHub, unit: str, kind: str, offset: int) -> tuple[list[dict[str, Any]], bool]:
+    """One ``history`` page (hour records, newest first): rows and whether the device has older ones."""
+    reply = await hub.async_call(
+        {"cmd": "history", "unit": unit, "period": "hour", "type": kind, "offset": offset, "limit": HISTORY_PAGE}
+    )
+    body = reply.data if isinstance(reply.data, dict) else {}
+    data = body.get("data") or []
+    meta = body.get("meta") or {}
+    return [r for r in data if isinstance(r, dict)], bool(meta.get("has_more"))
+
+
+async def _fetch_hours(hub: RbgridHub, unit: str, ts_from: int | None) -> tuple[list[str], list[list[Any]], str | None]:
+    """Hour rows ending at or after ``ts_from`` (all of them when None), newest first, as series-shaped rows.
+
+    ``series`` only looks at the device's newest 720 records before applying its time window, so a window
+    further back always comes back empty. ``history`` pages by record offset over the whole stored ring:
+    energy (``ec``/``es`` = Wh in/out of the row) and economics (``c``/``r`` = cost/revenue) are read page by
+    page until the page reaches rows older than ``ts_from`` or the device has no more. A device that does
+    not know ``history`` gets the old single ``series`` call.
+    """
+    energy: dict[tuple[int, int], dict[str, Any]] = {}
+    money: dict[tuple[int, int], dict[str, Any]] = {}
+    currency: str | None = None
+    try:
+        for kind, store in (("energy", energy), ("economics", money)):
+            offset = 0
+            for _ in range(HISTORY_MAX_PAGES):
+                page, has_more = await _history_page(hub, unit, kind, offset)
+                if not page:
+                    break
+                oldest = None
+                for r in page:
+                    ts, dur = int(r.get("ts") or 0), int(r.get("dur") or 0)
+                    if ts_from is not None and ts < ts_from:
+                        continue
+                    store[(ts, dur)] = r
+                    oldest = ts if oldest is None else min(oldest, ts)
+                    if kind == "economics" and not currency and r.get("cur"):
+                        currency = str(r["cur"])
+                last_ts = min(int(r.get("ts") or 0) for r in page)
+                if not has_more or (ts_from is not None and last_ts < ts_from):
+                    break
+                offset += len(page)
+    except Exception as err:  # noqa: BLE001 — older firmware without ``history``: fall back to the series window
+        _LOGGER.debug("RBgrid %s: history paging unavailable for unit %s (%s), using series", hub.name, unit, err)
+        series = await hub.async_series(unit, "hour", ts_from=ts_from, limit=SERIES_LIMIT)
+        return series.get("cols") or [], series.get("rows") or [], series.get("currency")
+    _LOGGER.debug("RBgrid %s: unit %s — %d energy and %d money hour records read through history", hub.name, unit, len(energy), len(money))
+    if not energy and not money:
+        return _COLS, [], currency
+    rows: list[list[Any]] = []
+    for key in sorted(set(energy) | set(money), reverse=True):
+        e, m = energy.get(key, {}), money.get(key, {})
+        rows.append([key[0], key[1], e.get("ec", 0) or 0, e.get("es", 0) or 0, m.get("c", 0) or 0, m.get("r", 0) or 0, e.get("q", m.get("q", 0)) or 0])
+    return _COLS, rows, currency
 
 
 async def _last_row(hass: HomeAssistant, statistic_id: str) -> dict[str, Any] | None:
@@ -127,22 +189,8 @@ async def async_import_unit(
     oldest_last = min((row["start"] for row in lasts.values() if row), default=None)
     ts_from = int(oldest_last) + 1 if oldest_last is not None else None  # rows ending after that hour's start
 
-    series = await hub.async_series(unit, "hour", ts_from=ts_from, limit=SERIES_LIMIT)
-    cols, rows = series.get("cols") or [], series.get("rows") or []
-    currency = currency or series.get("currency")
-    # The device answers newest first and caps one reply at SERIES_LIMIT rows, so a gap longer than that
-    # (Home Assistant off for weeks) would lose its oldest hours: page backwards while a page comes back full.
-    # ``to`` is exclusive on the row's end stamp, so the pages do not overlap.
-    pages = 1
-    ts_col = cols.index("ts") if "ts" in cols else 0
-    while len(rows) >= SERIES_LIMIT and pages < SERIES_MAX_PAGES:
-        oldest_end = min(int(r[ts_col]) for r in rows if r and r[ts_col])
-        older = await hub.async_series(unit, "hour", ts_from=ts_from, ts_to=oldest_end, limit=SERIES_LIMIT)
-        more = older.get("rows") or []
-        if not more:
-            break
-        rows = rows + more
-        pages += 1
+    cols, rows, cur = await _fetch_hours(hub, unit, ts_from)
+    currency = currency or cur
     if not rows:
         return {kind: 0 for kind in _KINDS}
     if not currency:

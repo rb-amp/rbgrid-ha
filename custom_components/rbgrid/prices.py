@@ -5,7 +5,7 @@ tariff zone's *energy rate* for [from, until) while the plan's fees and VAT stil
 apply (see RBGRID_CMD.md, "External price"). Entries live in RAM on the device, so
 they are re-sent whenever the hub reconnects.
 
-Device capacity. Firmware from dev/esphome d00a3e7 on keeps 192 entries (2 × 96 quarters),
+Device capacity. Package images 1.2.0 and later keep 192 entries (2 × 96 15-minute periods),
 older builds 48. Since the day-ahead markets moved to 15-minute prices (SDAC, October
 2025) a day is 96 entries, so on a 48-entry hub a "today + tomorrow" list is packed: the
 next quarters stay exact, the tail is collapsed into hourly time-weighted means until
@@ -16,7 +16,7 @@ the hub reconnects. It re-sends at every quarter boundary, so while Home Assista
 up the exact window rolls forward; without Home Assistant the hub still has the stored
 list (hourly means on a 48-entry hub), and the tariff plan's zones after that.
 
-Entries are sent newest first: builds before d00a3e7 purged, on every new entry, the
+Entries are sent newest first: older builds purged, on every new entry, the
 entries that ended more than 24 h before *its* start, so an ascending today + tomorrow
 list lost today's quarters; descending order keeps them, and the fixed build does not
 care about order.
@@ -56,7 +56,7 @@ from .hub import RbgridError, RbgridHub
 
 _LOGGER = logging.getLogger(__name__)
 
-DEVICE_CAP = 192  # entries the device keeps (firmware d00a3e7+, RBGRID_CMD.md "External price")
+DEVICE_CAP = 192  # entries the device keeps (package images 1.2.0 and later, RBGRID_CMD.md "External price")
 DEVICE_CAP_LEGACY = 48  # older firmware; 12 h of quarter-hour prices
 MAX_ENTRIES = DEVICE_CAP
 _START_KEYS = ("start", "time", "startsAt", "from", "start_time", "datetime", "timestamp")
@@ -317,7 +317,7 @@ class PricePusher:
                     self.cap = DEVICE_CAP_LEGACY if kept <= DEVICE_CAP_LEGACY else kept
                     entries = pack_entries(full, self.cap)
                     await self._send(entries, clear=True)
-                    _LOGGER.info("RBgrid %s: hub keeps %d price entries; sending packed lists (exact quarters + hourly means)", self.hub.name, self.cap)
+                    _LOGGER.info("RBgrid %s: hub keeps %d price entries; sending packed lists (exact 15-minute periods + hourly means)", self.hub.name, self.cap)
                 else:
                     self.cap = DEVICE_CAP
             self.last_push = {"at": at, "entity": self.entity_id, "sent": len(entries), "cap": self.cap, "first": entries[0], "last": entries[-1]}
