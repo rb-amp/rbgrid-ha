@@ -127,6 +127,11 @@ Where to find things afterwards:
   ESPHome one — a device has one owner in Home Assistant — so the panel is linked from the RBgrid
   device, not from there.
 - **Options** (external price sensor, Energy re-setup): *Settings → Devices & services → RBgrid*, the gear icon in the hub's row.
+- **Firmware updates** (package images 1.3.1 and later): the hub itself checks the package's release
+  manifest every 6 hours. A newer image appears as **Firmware** on the hub's ESPHome device page and
+  under *Settings → Updates*, with an **Install** button — no ESPHome add-on, no computer. The
+  Overview says which image and partition the hub is running, and whether the bootloader rolled an
+  update back.
 - **Removing the integration** removes the panel (a bookmark to `/rbgrid` then shows Home
   Assistant's plain "404: Not Found") and its own small device. The hub, its entities and the
   ESPHome integration stay — Home Assistant's standard warning "its devices and entities will be
@@ -142,10 +147,10 @@ typing ids.
 
 ## More
 
-- [External prices and cheap windows](docs/prices.md) — a Home Assistant price entity pushed to the hub (Nord Pool, ENTSO-e, Tibber, …), and the hub's cheap windows as binary sensors for automations.
-- [What Home Assistant shows when things go wrong](docs/outages.md) — reboots, reconnects, `unavailable` blips, statistics across outages.
-- [Automations and the WebSocket API](docs/automations.md) — events, the tariff zone, commands from scripts, `rbgrid/*` commands for your own cards.
-- [Development](docs/development.md) — deploying to a local Home Assistant, the layout of the component.
+- [External prices and cheap windows](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/prices.md) — a Home Assistant price entity pushed to the hub (Nord Pool, ENTSO-e, Tibber, …), and the hub's cheap windows as binary sensors for automations.
+- [What Home Assistant shows when things go wrong](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/outages.md) — reboots, reconnects, `unavailable` blips, statistics across outages.
+- [Automations and the WebSocket API](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/automations.md) — events, the tariff zone, commands from scripts, `rbgrid/*` commands for your own cards.
+- [Development](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/development.md) — deploying to a local Home Assistant, the layout of the component.
 
 ## License
 
