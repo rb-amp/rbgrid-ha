@@ -46,11 +46,17 @@ set up here, in the panel. See [The first point](#the-first-point-where-the-numb
 
 ## Install
 
-RBgrid is **not in the HACS default list**: searching HACS for it finds nothing until you add the
-repository yourself.
+RBgrid is **not in the catalogue yet**: searching the Marketplace or HACS for it finds nothing until
+you add the repository yourself.
 
-**HACS:** HACS → *Integrations* → ⋮ → *Custom repositories* → add `https://github.com/rb-amp/rbgrid-ha`,
-category *Integration* → install **RBgrid** → restart Home Assistant.
+**Home Assistant 2026.11 and later — Marketplace** (built into Home Assistant; it replaces HACS, and
+removes a `custom_components/hacs` left behind): *Settings → Marketplace* → ⋮ → *Custom repositories*
+→ **Add from link** → `https://github.com/rb-amp/rbgrid-ha` → *Add* → open **RBgrid** in the list →
+*Install* → restart Home Assistant. Adding from a link needs the Marketplace connected to a GitHub
+account (it asks for that once, with a device code); browsing the catalogue does not.
+
+**Older Home Assistant — HACS:** HACS → *Integrations* → ⋮ → *Custom repositories* → add
+`https://github.com/rb-amp/rbgrid-ha`, category *Integration* → install **RBgrid** → restart Home Assistant.
 
 **Manual:** copy `custom_components/rbgrid` into `<config>/custom_components/`, restart.
 
@@ -58,7 +64,8 @@ Installing only puts the code in place. The hub is added in the next step, the w
 *Settings → Devices & services*, where the integration appears as **RBgrid**. The sequence is one
 and the same whichever guide you follow: add the hub through the ESPHome integration → install RBgrid → run its wizard.
 
-Issues and questions: <https://github.com/rb-amp/rbgrid-ha/issues>.
+Questions and discussion: <https://github.com/rb-amp/RBgrid/discussions> (one place for all RBgrid
+repositories). Bugs in this integration: <https://github.com/rb-amp/rbgrid-ha/issues>.
 
 ## Set up (the wizard)
 
@@ -92,19 +99,31 @@ The wizard ends with the panel open and twelve empty point names. That is normal
 no modules and has no points, and until a point exists nothing is measured. Two steps, both in the
 panel:
 
-1. **Network tab → the module.** In the *I2C buses* table press **Scan** on bus 0. The addresses
-   that answer appear with their model and an **Add** button; press it, and the module is listed in
-   the modules table as *present*. "Nothing found" means the module is not seen on the bus: check the
-   four wires and the bus pins (ESP32 SDA 25 / SCL 26, ESP32-S3 SDA 8 / SCL 9) and that the module
-   is powered — *Troubleshooting* in the package README has the rest. ESP-NOW nodes are not added
-   here by hand: **Pair** in the ESP-NOW card, and the node creates its own points when it pairs.
+1. **Network tab → the module.** Every rbAmp module leaves the factory at address **0x50**, and the
+   hub's default configuration already holds *Module 0* at 0x50 on bus 0 — so the first module is
+   polled the moment it is wired, without any step here (the modules table lists it as *present*).
+   **Scan** on bus 0 is the check: a module the hub already knows appears as a badge with its module
+   number; an address the hub does not know yet appears with an **Add** button, which registers the
+   module (it joins at once). "Nothing found" means the module is not seen on the bus: check the four
+   wires and the bus pins (ESP32 SDA 25 / SCL 26, ESP32-S3 SDA 8 / SCL 9) and that the module is
+   powered — *Troubleshooting* in the package README has the rest. ESP-NOW nodes are not added here
+   by hand: **Pair** in the ESP-NOW card, and the node creates its own points when it pairs.
+
+   **A second module** (and every one after it) needs a free address first, because two modules
+   cannot share 0x50. In the modules table press **Change address…** on the module that sits at 0x50,
+   pick a free one (0x51–0x5F; the module stores it itself, its points keep their names, history and
+   settings), then wire the new module — it arrives at 0x50 — and **Scan → Add**. One module at a
+   time, with the hub powered off while you wire it.
 2. **Points tab → Add point.** The button is enabled as soon as a module channel has no point yet
    (disabled otherwise, with the reason in its tooltip). The dialog asks for three things: the
    **sensor channel** (module, address, channel, the clamp it carries), a **name**, and the **role** —
    *Main supply* for the grid input (its import and export become the hub's grid totals and cost),
    *Device load* for a circuit, *Renewable source* or *Storage system* for generation and batteries.
-   *Reuse a retired point* appears only when the hub holds deleted points whose history you may want
-   to continue. **Save.**
+   *Reuse a retired point* appears only when the hub holds deleted points; it gives the new point the
+   retired point's slug. Deleting a point erased its hourly history on the hub. On package images up
+   to 1.3.1 its numeric id goes to the next point created on a module, whichever circuit that is, and
+   the long-term statistics Home Assistant keeps under that id continue with whoever gets it; from
+   image 1.3.2 the hub never gives an id twice. **Save.**
 
 What happens next: the hub creates the point at once, no restart. Its row on *Points* and *Overview*
 shows power and current within seconds (the hub publishes slot values every 3 s), the integration
@@ -114,6 +133,16 @@ long-term statistics at hh:02; the Energy dashboard shows the hub from then on. 
 sets the rest: phase, rated power and breaker rating (for the overload hint), *invert sign* when the
 clamp sits the other way round, and the **CT clamp model** on modules that allow it. Enter your rates
 on the *Tariff* tab — until then the hub prices with its demo plan and the Overview says so.
+
+**Slots.** The hub publishes twelve points to Home Assistant, one per slot; the *Point N …* entities
+and the *Point N* sub-device belong to the slot. On images up to 1.3.1 a point takes the first free
+slot when it is created and the *Slot* column only shows the number. From image 1.3.2 a point keeps
+its slot as long as it exists (switched off or not), a deleted point's slot *waits* for it and goes
+to another point only by your choice, and the *Slot* column has two buttons: **Give a slot** on a
+point without one (a new slot, or a waiting slot — the dialog says which point it belonged to) and
+**Take the entity off** on a point that has one (its entities go unavailable, the slot waits). The
+one thing the hub cannot prevent, and the dialog says so: a waiting slot carries the deleted point's
+long-term statistics, and whichever circuit you give it to continues them.
 
 On the 1.2.0 image, restart the hub once after you have created your points (its ESPHome device page
 → *Restart*): a point created at runtime books the last 15 minutes of each hour into the next hour
@@ -145,7 +174,22 @@ the integration therefore address entities by **unique id and device** (`<MAC>/<
 never by entity id. In your own automations prefer device triggers or the entity picker over
 typing ids.
 
+## Documentation
+
+The guide, page by page — the same text as the Home Assistant pages on rbgrid.io, kept here with the integration:
+
+1. [Set up RBgrid in Home Assistant with ESPHome](docs/guide/esphome-setup.md) — from the board on your desk to the cost of one circuit.
+2. [Points and modules](docs/guide/points-and-modules.md) — module addresses, the fields of a point, which points stay live entities.
+3. [The panel, tab by tab](docs/guide/panel-tabs.md) — the seven tabs of the RBgrid Hub panel.
+4. [The Energy dashboard, field by field](docs/guide/energy-dashboard.md) — which entity goes where, and what each wrong answer looks like.
+5. [Nodes](docs/guide/nodes.md) — pairing from the panel, where a node's inputs land, a quiet node vs a quiet module.
+6. [Automations](docs/guide/automations.md) — cheap windows, events and thresholds.
+7. [FAQ](docs/guide/faq.md) — entities and slots, prices, history, updates.
+8. [Build RBgrid into your own ESPHome configuration](docs/guide/esphome-own-build.md) — the component in a YAML of your own.
+
 ## More
+
+Shorter notes, measured on the test installation:
 
 - [External prices and cheap windows](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/prices.md) — a Home Assistant price entity pushed to the hub (Nord Pool, ENTSO-e, Tibber, …), and the hub's cheap windows as binary sensors for automations.
 - [What Home Assistant shows when things go wrong](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/outages.md) — reboots, reconnects, `unavailable` blips, statistics across outages.

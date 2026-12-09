@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import logging
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import RbgridConfigEntry
 from .entity import RbgridSignalEntity
+from .hub import RbgridError
 from .signal import RbgridSignalCoordinator
+
+_LOGGER = logging.getLogger(__name__)
 
 FLAGS = (("buy_cheap", "Price cheap", "mdi:cash-check"), ("sell_low", "Sell price low", "mdi:cash-minus"))
 
@@ -75,22 +80,64 @@ async def async_setup_entry(hass: HomeAssistant, entry: RbgridConfigEntry, async
     coordinator: RbgridSignalCoordinator = hub.signal
     known: set[str] = set()
 
+    ent_reg = er.async_get(hass)
+    prefix = f"{hub.mac}_window_"
+    pruning = False
+
+    def _registered_rule_ids() -> dict[int, str]:
+        """``{rule id: entity_id}`` of every window entity this entry has in the registry (also stale ones)."""
+        out: dict[int, str] = {}
+        for ent in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
+            if ent.domain == "binary_sensor" and ent.unique_id.startswith(prefix) and ent.unique_id[len(prefix) :].isdigit():
+                out[int(ent.unique_id[len(prefix) :])] = ent.entity_id
+        return out
+
+    async def _async_prune(candidates: dict[int, str]) -> None:
+        """Remove the window entities of rules the hub no longer has (rule ids are never reused on 1.3.2+).
+
+        ``get signal`` lists enabled rules only, so a rule that is merely switched off is looked up in ``rules`` first
+        and kept (its entity stays, unavailable, until the rule is enabled again)."""
+        nonlocal pruning
+        pruning = True
+        try:
+            rules = await hub.async_get("rules")
+            while isinstance(rules, dict) and isinstance(rules.get("data"), dict) and "rules" not in rules:
+                rules = rules["data"]
+            existing = {r.get("id") for r in ((rules or {}).get("rules") or []) if isinstance(r, dict)}
+        except RbgridError:
+            return  # hub offline or no rules section: nothing is removed on a guess
+        finally:
+            pruning = False
+        for rid, entity_id in candidates.items():
+            if rid in existing:
+                continue
+            if ent_reg.async_get(entity_id) is not None:
+                ent_reg.async_remove(entity_id)
+                known.discard(f"window_{rid}")
+                _LOGGER.info("RBgrid %s: removed window entity %s (rule %s no longer exists)", hub.name, entity_id, rid)
+
     @callback
     def _sync() -> None:
-        """Create the flags on the first signal and a window entity per rule as rules appear."""
+        """Create the flags on the first signal and a window entity per rule as rules appear; drop deleted rules."""
         if not coordinator.data:
             return
         new: list[BinarySensorEntity] = []
         if "flags" not in known:
             known.add("flags")
             new.extend(RbgridFlag(coordinator, key, name, icon) for key, name, icon in FLAGS)
+        live: set[int] = set()
         for w in coordinator.windows():
             rid = w.get("rule_id")
-            if isinstance(rid, int) and f"window_{rid}" not in known:
-                known.add(f"window_{rid}")
-                new.append(RbgridWindow(coordinator, rid))
+            if isinstance(rid, int):
+                live.add(rid)
+                if f"window_{rid}" not in known:
+                    known.add(f"window_{rid}")
+                    new.append(RbgridWindow(coordinator, rid))
         if new:
             async_add_entities(new)
+        stale = {rid: eid for rid, eid in _registered_rule_ids().items() if rid not in live}
+        if stale and not pruning:
+            entry.async_create_background_task(hass, _async_prune(stale), f"rbgrid window prune {hub.name}")
 
     entry.async_on_unload(coordinator.async_add_listener(_sync))
     _sync()

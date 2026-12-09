@@ -156,6 +156,9 @@ class RbgridHub:
     last_config_version: str | None = None
     price_pusher: Any = None  # prices.PricePusher when an HA price entity is configured
     last_seq: int | None = None  # last device event-log seq seen (live or replayed)
+    _gap_since: int | None = None  # a live line arrived past last_seq + 1: replay from here to fill the hole
+    _replay_failed: bool = False
+    _replay_attempts: int = 0
     firmware: dict[str, Any] = field(default_factory=dict)  # from boot/fw log lines: image, partition, boot, reset
     _replay_task: Any = None
     runtime_options: Any = None  # options the running hub was built with (see __init__._runtime_options)
@@ -358,8 +361,10 @@ class RbgridHub:
         section = command.get("section")
         # A node removal/disable also takes points (and their slots) away, like a unit delete
         data = command.get("data") if isinstance(command.get("data"), Mapping) else {}
-        frees_slots = (cmd == "unit" and command.get("op") == "delete") or (
-            cmd == "set" and section == "espnow" and data.get("action") in ("remove", "disable")
+        frees_slots = (
+            (cmd == "unit" and command.get("op") == "delete")
+            or (cmd == "set" and section == "espnow" and data.get("action") in ("remove", "disable"))
+            or (cmd == "set" and section == "ha_slot")  # component 1.3.2+: a slot given or taken off by the user
         )
         bound_before = self._bound_slots() if frees_slots else set()
         cache_key = None
@@ -416,7 +421,7 @@ class RbgridHub:
             msg = inner.get("message") or inner.get("error") or body.get("message") or body.get("error") or f"device replied {http_code or 'error'}"
             code = inner.get("code") if isinstance(inner.get("code"), str) else None
             raise RbgridError(f"[code={code}] {msg}" if code else str(msg))
-        if cmd == "unit" or (cmd == "set" and section == "espnow"):
+        if cmd == "unit" or (cmd == "set" and section in ("espnow", "ha_slot")):
             # A point took or left a slot (point commands; a node pairing/removal creates or removes its points): bring the
             # slot's entities in line after the device published the slot names. Only slots that held a point before a
             # delete/removal are disabled, never slots the user keeps on.
@@ -516,15 +521,27 @@ class RbgridHub:
             seq = int(data["seq"]) if data.get("seq") not in (None, "") else None
         except (TypeError, ValueError):
             seq = None
+        kind = str(data.get("kind", "event"))
+        level = str(data.get("level", "event"))
+        message = str(data.get("message", ""))
+        if kind == "event" and self._kind_of(message, level) == "diag":
+            # the firmware's classifier does not know the line; the replay rules do (hourly bookkeeping, Wi-Fi/heap lines)
+            kind, level = "diag", "debug"
         item = RbgridEvent(
             time_fired=event.time_fired.isoformat(),
-            kind=str(data.get("kind", "event")),
-            level=str(data.get("level", "event")),
-            message=str(data.get("message", "")),
+            kind=kind,
+            level=level,
+            message=message,
             seq=seq,
         )
+        gap = seq is not None and self.last_seq is not None and seq > self.last_seq + 1
         if seq is not None and (self.last_seq is None or seq > self.last_seq):
             self.last_seq = seq
+        if gap and self._gap_since is None:
+            # lines between the last known seq and this live one were never read (a reconnect whose replay failed or
+            # never ran): replay from the gap's start once the burst has settled
+            self._gap_since = seq - 1 if self._gap_since is None else self._gap_since
+            self._schedule_replay(3.0)
         self.events.append(item)
         self._note_firmware(item.message)
         if item.kind in ("boot", "firmware", "tariff"):
@@ -548,6 +565,11 @@ class RbgridHub:
         ("QTR ", "diag"),
         ("gap", "diag"),
         ("anchor=", "diag"),
+        # periodic bookkeeping lines of the firmware (1.3.2 test images log them as plain events): detail, not news
+        ("hour persist ", "diag"),
+        ("HOUR 0x", "diag"),
+        ("wifi: up assoc", "diag"),
+        (" heap int ", "diag"),
     )
 
     @classmethod
@@ -569,10 +591,7 @@ class RbgridHub:
         if msg.startswith("fw: image "):
             m = re.match(r"fw: image (?P<img>\S+) \(md5 (?P<md5>[0-9a-f]+)\) on '(?P<part>[^']+)'", msg)
             if m:
-                prev = dict(self.firmware)
                 self.firmware.update({"image": m["img"], "md5": m["md5"], "partition": m["part"]})
-                if prev.get("image") == m["img"] and prev.get("partition") and prev["partition"] != m["part"]:
-                    self.firmware["rolled_back"] = True
         elif msg.startswith("boot: "):
             m = re.match(r"boot: reset=(?P<reset>.+?) uptime_before=(?P<up>\S+)", msg)
             if m:
@@ -580,7 +599,14 @@ class RbgridHub:
         elif msg.startswith("evlog: boot "):
             m = re.match(r"evlog: boot (?P<boot>\d+)", msg)
             if m:
+                # a new boot: its facts start clean. Until 0.2.11 "rolled_back" was inferred from the same image md5
+                # showing up on the other partition than the previous boot's and never cleared — which is also what
+                # re-flashing the same build to the other slot looks like (false alarm seen on a test hub, 09.12).
                 self.firmware["boot"] = int(m["boot"])
+                self.firmware["rolled_back"] = False
+        # Only the firmware's own word counts as a rollback ("rollback=auto" in an ota: line is a mode, not an event)
+        if re.search(r"\brolled back\b|\brollback\b(?!=)", msg, re.IGNORECASE) and not msg.startswith("ota:"):
+            self.firmware["rolled_back"] = True
 
     def _seen_live(self, msg: str, when: str) -> bool:
         """True when the same line already arrived live (live events carry no seq, so match on text + time)."""
@@ -602,6 +628,21 @@ class RbgridHub:
         """Read event-log lines missed while disconnected (`get events since=last_seq`). Returns lines added."""
         added = 0
         since = self.last_seq
+        if self._gap_since is not None:
+            since = min(self._gap_since, since) if since is not None else self._gap_since
+        if since is None:
+            # First replay after a (re)start: the device's log is read oldest-first and may hold tens of thousands of
+            # lines, so twenty pages from seq 1 end in a boot from days ago and the Hub health facts (image, reset,
+            # boot number) come out stale. A probe past the end returns ``first`` = the first seq of the current boot;
+            # start a little before it, so the current boot's own lines (and some context) are what gets replayed.
+            try:
+                probe = await self.async_call({"cmd": "get", "section": "events", "level": "all", "since": 2**31 - 1, "limit": 1})
+                pdata = probe.data if isinstance(probe.data, dict) else {}
+                first = pdata.get("first")
+                if isinstance(first, int) and first > 0:
+                    since = max(0, first - 150)
+            except RbgridError as err:
+                _LOGGER.debug("RBgrid %s: event-log tail probe failed: %s", self.name, err)
         for _ in range(max_pages):
             cmd: dict[str, Any] = {"cmd": "get", "section": "events", "level": "all", "limit": 50}
             if since is not None:
@@ -610,15 +651,18 @@ class RbgridHub:
                 reply = await self.async_call(cmd)
             except RbgridError as err:
                 _LOGGER.debug("RBgrid %s: event replay failed: %s", self.name, err)
+                self._replay_failed = True
                 break
             data = reply.data if isinstance(reply.data, dict) else {}
             lines = data.get("lines") or []
             for line in lines:
-                seq = line.get("seq")
-                if seq is not None and self.last_seq is not None and seq <= self.last_seq:
-                    continue
                 if not isinstance(line, dict):
                     continue
+                seq = line.get("seq")
+                if seq is not None and self.last_seq is not None and seq <= self.last_seq and not (self._gap_since is not None and seq > self._gap_since):
+                    continue
+                if seq is not None and any(ev.seq == seq for ev in self.events):
+                    continue  # already in the buffer (a gap fill re-reads live lines)
                 msg = str(line.get("msg", ""))
                 lvl = str(line.get("lvl", "event"))
                 ts = line.get("ts")
@@ -638,6 +682,8 @@ class RbgridHub:
             if not data.get("more") or not lines:
                 break
             since = data.get("next", self.last_seq)
+        if not self._replay_failed:
+            self._gap_since = None
         return added
 
     @callback
@@ -653,10 +699,19 @@ class RbgridHub:
         self._replay_task = async_call_later(self.hass, delay, _run)
 
     async def _replay_guarded(self) -> None:
+        self._replay_failed = False
         try:
             await self.async_replay_events()
         except Exception:  # noqa: BLE001 — a malformed device reply must not become "task exception was never retrieved"
             _LOGGER.debug("RBgrid %s: event replay failed", self.name, exc_info=True)
+            self._replay_failed = True
+        if self._replay_failed and self._replay_attempts < 3:
+            # the first reads after a reconnect often time out (the hub is still settling, the Wi-Fi may be poor):
+            # try again a little later instead of leaving the Events tab and the boot facts stale until the next restart
+            self._replay_attempts += 1
+            self._schedule_replay(30.0 * self._replay_attempts)
+        elif not self._replay_failed:
+            self._replay_attempts = 0
         self._schedule_slot_sync(5.0)
 
     # ------------------------------------------------------------------ point slots

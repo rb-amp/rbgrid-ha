@@ -22,10 +22,17 @@ const STR = {
     buyPrice: "Buy price", sellPrice: "Sell price", zone: "Tariff zone", configVersion: "Config version", clock: "Clock", clockSet: "set", clockUnset: "not set",
     demoTariff: "demo tariff plan", voltage: "Voltage", frequency: "Frequency", boot: "Last boot", refresh: "Refresh", loading: "Loading…",
     name: "Name", role: "Role", source: "Source", slot: "Slot", power: "Power", current: "Current", energy: "Energy", state: "State", actions: "Actions",
+    slotGive: "Give a slot", slotOff: "Take the entity off", slotDlg: "Slot for “{name}”", slotPick: "Slot", slotNew: "new", slotWaiting: "waiting — was point {unit} {name}", slotNone: "No slot is free: take another point's entity off first, or wait for a slot to be freed.",
+    hSlotGive: "The Home Assistant entities “Point N …” belong to the slot, not to the point. A slot that waited for a deleted point carries that point's long-term statistics; give it to another circuit and those statistics continue with the new circuit — nothing is renamed or split. A new slot starts clean.",
+    confirmSlotOff: "Take “{name}” off slot {slot}? Its “Point {slot} …” entities go unavailable and the slot waits for this point; another point can take the slot only when you give it. The long-term statistics stay.", yesTakeOff: "Take off",
+    slotR_no_free_slot: "no free slot", slotR_switched_off: "switched off", slotR_entity_off: "entity off", slotHeldOff: "switched off", slotSaved: "Slot saved",
+    code_SLOT_HELD: "That slot holds another point.", code_NO_POINT: "The hub does not know this point.", code_NOT_SLOT_POINT: "This point takes no slot (a voltage bus or an inactive point).", code_BASIC_NO_INVERT: "This point is on a BASIC module, which meters one direction only: fit the clamp along its arrow (Invert sign is for STD modules).",
+    changeAddr: "Change address", addrDlg: "Address of module {module}", newAddr: "New address", addrSaved: "Address saved — the module answers there now", noFreeAddr: "No free address on this bus (0x51–0x5F are all taken).", addrTaken: "Something already answers at {addr} on this bus — pick another address.",
+    hAddr: "Every new rbAmp module arrives at the factory address 0x50, and two modules cannot share an address. Move this module to a free one before you connect the next module to the same bus. The module stores the new address itself; its points keep their names, history and settings.",
     present: "present", absent: "absent", edit: "Edit", delete: "Delete", rebind: "Rebind", addPoint: "Add point", noFreeSensors: "Every sensor channel already has a point. Connect another rbAmp module (Network tab) to add one.", noSensorsYet: "No sensor channels yet: add an rbAmp module on the Network tab (Scan → Add) or pair a node.",
-    confirmDelete: "Delete point “{name}”? Its hourly history stays on the device flash but is no longer reachable, and its long-term statistics in Home Assistant stop growing.",
+    confirmDelete: "Delete point “{name}”? The hub erases its hourly history from its flash — this cannot be undone. The long-term statistics Home Assistant has already imported stay, but stop growing.",
     confirmTitle: "Please confirm", yesDelete: "Yes, delete", yesContinue: "Continue", hShortName: "Up to 8 characters for tight layouts (the web app's tiles)", hGroup: "Points with the same group number are summed in the web app (0 = no group)",
-    hInvert: "Tick when the clamp is mounted the other way round and the point shows negative power while consuming", hRated: "Nameplate power — used for the overload hint, not for measuring", hMaxCur: "Breaker rating — used for the overload hint", hPhase: "Which phase(s) the point measures",
+    hInvert: "Tick when the clamp is mounted the other way round and the point shows negative power while consuming", hRoleUnsigned: "Renewable source and Storage system need a module that measures direction (STD line); this point's module measures consumption only.", consumptionOnlyEdit: "This module measures consumption only, so there is no sign to invert. Mount the clamp with its arrow towards the load: on this module a reversed clamp reads zero and its energy is not counted.", hRated: "Nameplate power — used for the overload hint, not for measuring", hMaxCur: "Breaker rating — used for the overload hint", hPhase: "Which phase(s) the point measures",
     clockSynced: "Time synced ✓", clockUnsynced: "Time not synced — hourly history is marked until the hub gets the time", goTariff: "open the Tariff tab to enter your rates",
     loadGtSupply: "{load} has counted more energy ({e_load}) than the main input ({e_main}). Is its clamp really behind the input, or is the direction inverted?",
     pinsConfirm: "Change bus {bus} to SDA {sda} / SCL {scl}? The new pins apply after the device restarts; modules on the old pins drop off until then.", pinsSame: "SDA and SCL must be different pins.", durationMin: "Minutes",
@@ -38,7 +45,7 @@ const STR = {
     dynSaved: "Price settings applied", attribution: "Source", resolved: "Prices per 15 minutes", provSource: "provider", provBackup: "backup", provHa: "HA push", provPlan: "plan", raw: "raw", allInBuy: "buy (all-in)", sellCol: "sell", now: "now", showAll: "show all periods", showNext: "show the next 6 hours only",
     ps_ok: "prices in force", ps_backup: "running on the backup provider", ps_today_only: "tomorrow's prices not in yet", ps_stale: "Home Assistant is the source and nothing covers now — the plan applies", ps_plan_fallback: "nothing covers now — the plan applies", ps_disabled: "off",
     rules: "Cheap windows", rule: "Rule", kind: "Kind", k_threshold: "below a price", k_cheapest: "cheapest periods of the day", k_deadline: "cheapest periods before a deadline", onBelow: "On when buy ≤", offAbove: "Off when buy ≥", fromH: "Window from (h)", toH: "Window to (h)", periods: "Periods (15 min)", consecutive: "Consecutive block", deadlineH: "Deadline (h)",
-    windowActive: "active until {t}", windowNext: "next start {t}", windowIdle: "no window planned", addRule: "Add rule", rulesSaved: "Rules saved", confirmRuleDel: "Delete rule “{name}”?", maxRules: "The hub holds up to 8 rules.", rulesHint: "The hub computes the windows from the all-in price of every 15-minute period and reports them (entity, event, MQTT signal); it switches nothing itself. Automations in Home Assistant turn devices on and off.",
+    windowActive: "active until {t}", windowNext: "next start {t}", windowIdle: "no window planned", addRule: "Add rule", rulesSaved: "Rules saved", confirmRuleDel: "Delete rule “{name}”?", maxRules: "The hub holds up to 8 rules.", rulesHint: "The hub computes the windows from the all-in price of every 15-minute period and reports each one to Home Assistant as a sensor and an event; it switches nothing itself. Automations in Home Assistant turn devices on and off.",
     hubTime: "Hub time", timezone: "Time zone", tzNotSet: "not set — the hub runs on UTC, so daily windows and the tariff zones start at UTC midnight", tzSetHa: "Use Home Assistant's zone ({tz})", tzSaved: "Time zone saved", tzPosix: "POSIX TZ string", localTime: "Local time on the hub",
     emptyPoints: "No points yet. Points appear when a module channel or a node input is bound — see the Network tab.", emptySensors: "No sensor channels: connect an rbAmp module or pair a node.", emptyNodes: "No nodes paired yet. Press “Pair” and power the node within 3 minutes.", emptyRules: "No cheap windows yet. Add a rule to let the hub mark cheap periods.", emptyHistory: "No stored history for this point yet — the first full hour appears at the top of the hour.",
     showMore: "Show {n} more", total: "Total", ruleType: "Rule type", searchWindow: "Search window", durationSel: "Run time", finishBy: "Finished by", allDay: "all day", min: "min", h: "h", perKwh: "/kWh",
@@ -46,7 +53,7 @@ const STR = {
     tzPosixLabel: "Time zone (POSIX format)", tzHaBtn: "Use Home Assistant's zone", configVersion2: "Configuration version", nowMarker: "now", windowMarker: "cheap window",
     hubOffline: "The hub is offline. Settings, points and history are unavailable until it reconnects; the panel updates by itself.", offlineList: "The hub is offline — this list will load when it reconnects.",
     haCurrency: "Home Assistant's currency: {cur}", useHaCurrency: "Use {cur}", currencyMismatch: "The hub counts in {hub} but Home Assistant labels money as {ha}. Use one currency: enter {ha} here, or change Home Assistant's currency in Settings → System → General.", zoneCurrencyMismatch: "Zone {zone} prices are in {zone_cur}; the tariff plan and Home Assistant use {ha}. The hub needs the plan in {zone_cur} — change the plan currency on the Tariff tab and Home Assistant's currency in Settings → System → General.",
-    boundInputs: "Bound inputs", reusePoint: "Reuse a retired point (its history comes back)", retiredPoint: "Retired point to bring back", hRetiredPoint: "The device keeps the ids of deleted points; pick the one this point continues. The name you enter above is kept.", noRetired: "No retired points on this hub. Deleted points can be brought back here.", hReuse: "A deleted point keeps its id reserved so its history is not mixed up; tick to continue one of them, otherwise the new point gets a fresh id.", tombstoned: "This id belongs to a deleted point. Tick “Reuse a retired point” and pick it to bring it back, or choose another name.", code_POINT_TAKEN: "This name is already used by another point.", code_SENSOR_BOUND: "This sensor channel already feeds a point — rebind or delete that point first.", code_ROLE_SUPPLY_LOCKED: "A supply point's role cannot be changed here.", code_NOT_PHASE_MODULE: "This module has no per-phase inputs, so a phase cannot be assigned.",
+    boundInputs: "Bound inputs", reusePoint: "Reuse a retired point (its slug)", retiredPoint: "Retired point to bring back", hRetiredPoint: "The device keeps the ids of deleted points; pick the one this point continues. The name you enter above is kept.", noRetired: "No retired points on this hub. Deleted points can be brought back here.", hReuse: "A deleted point keeps its slug reserved; tick to give the new point that slug, otherwise it gets a fresh one. The deleted point's hourly history on the hub was erased, and its numeric id is simply the hub's next free one — the Home Assistant statistics kept under the old id continue only if that id comes back, whichever circuit takes it.", tombstoned: "This id belongs to a deleted point. Tick “Reuse a retired point” and pick it to bring it back, or choose another name.", code_POINT_TAKEN: "This name is already used by another point.", code_SENSOR_BOUND: "This sensor channel already feeds a point — rebind or delete that point first.", code_ROLE_SUPPLY_LOCKED: "A supply point's role cannot be changed here.", code_NOT_PHASE_MODULE: "This module has no per-phase inputs, so a phase cannot be assigned.",
     signalFlags: "Signal thresholds", buyCheapBelow: "“Cheap” when buy below", sellLowBelow: "“Sell low” when sell below", peaks: "Import peaks (capacity tariff)", cycleDay: "Billing cycle starts on day", max15: "Highest 15-min average", maxHour: "Highest hour", top3: "Mean of the 3 highest days", noDyn: "This hub's firmware has no dynamic-price support; only the Home Assistant push below applies.",
     save: "Save", cancel: "Cancel", apply: "Apply", close: "Close", shortName: "Short name", ratedPower: "Rated power, W", maxCurrent: "Max current, A", phase: "Phase",
     invertSign: "Invert sign", ctModel: "CT clamp model", hCtModel: "The current clamp on this channel; the hub recalculates with the new model at once. Needs a calibrated module — otherwise the hub refuses and says so.", groupId: "Group", module: "Module", channel: "Channel", sensor: "Sensor channel", created: "Point created", saved: "Saved", deleted: "Point deleted",
@@ -72,10 +79,17 @@ const STR = {
     buyPrice: "Цена покупки", sellPrice: "Цена продажи", zone: "Тарифная зона", configVersion: "Версия конфигурации", clock: "Часы", clockSet: "установлены", clockUnset: "не установлены",
     demoTariff: "демо-тариф", voltage: "Напряжение", frequency: "Частота", boot: "Последний запуск", refresh: "Обновить", loading: "Загрузка…",
     name: "Имя", role: "Роль", source: "Источник", slot: "Слот", power: "Мощность", current: "Ток", energy: "Энергия", state: "Состояние", actions: "Действия",
+    slotGive: "Дать слот", slotOff: "Снять сущность", slotDlg: "Слот для «{name}»", slotPick: "Слот", slotNew: "новый", slotWaiting: "ждёт — была точка {unit} {name}", slotNone: "Свободных слотов нет: сначала снимите сущность с другой точки или дождитесь освобождения слота.",
+    hSlotGive: "Сущности Home Assistant «Point N …» принадлежат слоту, а не точке. Слот, который ждал удалённую точку, несёт её долгосрочную статистику; отдайте его другой цепи — и эта статистика продолжится новой цепью, ничего не переименуется и не разделится. Новый слот начинается с чистого листа.",
+    confirmSlotOff: "Снять «{name}» со слота {slot}? Его сущности «Point {slot} …» станут недоступны, слот будет ждать эту точку; другая точка получит слот только по вашему выбору. Долгосрочная статистика остаётся.", yesTakeOff: "Снять",
+    slotR_no_free_slot: "нет свободного слота", slotR_switched_off: "выключена", slotR_entity_off: "сущность снята", slotHeldOff: "выключена", slotSaved: "Слот сохранён",
+    code_SLOT_HELD: "В этом слоте другая точка.", code_NO_POINT: "Хаб не знает такой точки.", code_NOT_SLOT_POINT: "Эта точка слот не получает (шина напряжения или неактивная точка).", code_BASIC_NO_INVERT: "Эта точка на модуле BASIC, который измеряет только одно направление: наденьте клещ по стрелке (Invert sign — для модулей STD).",
+    changeAddr: "Сменить адрес", addrDlg: "Адрес модуля {module}", newAddr: "Новый адрес", addrSaved: "Адрес сохранён — модуль отвечает по нему", noFreeAddr: "На этой шине нет свободного адреса (0x51–0x5F заняты).", addrTaken: "По адресу {addr} на этой шине уже кто-то отвечает — выберите другой.",
+    hAddr: "Каждый новый модуль rbAmp приходит с заводским адресом 0x50, а два модуля один адрес делить не могут. Переведите этот модуль на свободный адрес до того, как подключите следующий модуль к той же шине. Новый адрес модуль хранит сам; его точки сохраняют имена, историю и настройки.",
     present: "есть", absent: "нет", edit: "Изменить", delete: "Удалить", rebind: "Перепривязать", addPoint: "Добавить точку", noFreeSensors: "У каждого канала датчика уже есть точка. Чтобы добавить ещё одну, подключите модуль rbAmp (вкладка «Сеть»).", noSensorsYet: "Каналов датчиков пока нет: добавьте модуль rbAmp на вкладке «Сеть» (Сканировать → Добавить) или привяжите узел.",
-    confirmDelete: "Удалить точку «{name}»? Её почасовая история останется во флеш-памяти устройства, но станет недоступна, а её долгосрочная статистика в Home Assistant перестанет пополняться.",
+    confirmDelete: "Удалить точку «{name}»? Хаб сотрёт её почасовую историю из своей флеш-памяти — это необратимо. Долгосрочная статистика, уже импортированная в Home Assistant, останется, но перестанет пополняться.",
     confirmTitle: "Подтвердите", yesDelete: "Да, удалить", yesContinue: "Продолжить", hShortName: "До 8 символов для тесных мест (плитки веб-приложения)", hGroup: "Точки с одним номером группы суммируются в веб-приложении (0 — без группы)",
-    hInvert: "Отметьте, если клещи надеты наоборот и точка показывает отрицательную мощность при потреблении", hRated: "Паспортная мощность — для подсказки о перегрузке, не для измерения", hMaxCur: "Номинал автомата — для подсказки о перегрузке", hPhase: "Какую фазу (фазы) измеряет точка",
+    hInvert: "Отметьте, если клещи надеты наоборот и точка показывает отрицательную мощность при потреблении", hRoleUnsigned: "Роли «Источник энергии» и «Накопитель» требуют модуля с измерением направления (линия STD); модуль этой точки измеряет только потребление.", consumptionOnlyEdit: "Этот модуль измеряет только потребление, инвертировать нечего. Надевайте клещ стрелкой к нагрузке: на этом модуле перевёрнутый клещ показывает ноль, и его энергия не считается.", hRated: "Паспортная мощность — для подсказки о перегрузке, не для измерения", hMaxCur: "Номинал автомата — для подсказки о перегрузке", hPhase: "Какую фазу (фазы) измеряет точка",
     clockSynced: "Время синхронизировано ✓", clockUnsynced: "Время не синхронизировано — почасовая история помечается, пока хаб не получит время", goTariff: "откройте вкладку «Тариф» и введите свои ставки",
     loadGtSupply: "«{load}» насчитала больше энергии ({e_load}), чем главный ввод ({e_main}). Клещи точно стоят за вводом, не перепутано ли направление?",
     pinsConfirm: "Переключить шину {bus} на SDA {sda} / SCL {scl}? Новые выводы применятся после перезапуска устройства; модули на старых выводах до этого пропадут.", pinsSame: "SDA и SCL должны быть разными выводами.", durationMin: "Минут",
@@ -88,7 +102,7 @@ const STR = {
     dynSaved: "Настройки цен применены", attribution: "Источник данных", resolved: "Цены по 15 минут", provSource: "провайдер", provBackup: "запасной", provHa: "из HA", provPlan: "план", raw: "сырая", allInBuy: "покупка (полная)", sellCol: "продажа", now: "сейчас", showAll: "показать все периоды", showNext: "показать только ближайшие 6 часов",
     ps_ok: "цены действуют", ps_backup: "работает запасной провайдер", ps_today_only: "цен на завтра ещё нет", ps_stale: "источник — Home Assistant, и сейчас ничего не покрыто: действует план", ps_plan_fallback: "сейчас ничего не покрыто: действует план", ps_disabled: "выключено",
     rules: "Дешёвые окна", rule: "Правило", kind: "Тип", k_threshold: "ниже цены", k_cheapest: "самые дешёвые периоды дня", k_deadline: "самые дешёвые периоды до срока", onBelow: "Вкл., когда покупка ≤", offAbove: "Выкл., когда покупка ≥", fromH: "Окно с (ч)", toH: "Окно до (ч)", periods: "Периодов (15 мин)", consecutive: "Подряд", deadlineH: "Срок (ч)",
-    windowActive: "активно до {t}", windowNext: "следующий старт {t}", windowIdle: "окно не запланировано", addRule: "Добавить правило", rulesSaved: "Правила сохранены", confirmRuleDel: "Удалить правило «{name}»?", maxRules: "Хаб хранит до 8 правил.", rulesHint: "Хаб вычисляет окна по полной цене каждого 15-минутного периода и сообщает о них (сущность, событие, MQTT-сигнал); сам он ничего не включает. Включают и выключают устройства автоматизации Home Assistant.",
+    windowActive: "активно до {t}", windowNext: "следующий старт {t}", windowIdle: "окно не запланировано", addRule: "Добавить правило", rulesSaved: "Правила сохранены", confirmRuleDel: "Удалить правило «{name}»?", maxRules: "Хаб хранит до 8 правил.", rulesHint: "Хаб вычисляет окна по полной цене каждого 15-минутного периода и сообщает о каждом в Home Assistant сущностью и событием; сам он ничего не включает. Включают и выключают устройства автоматизации Home Assistant.",
     hubTime: "Время хаба", timezone: "Часовой пояс", tzNotSet: "не задан — хаб живёт по UTC, поэтому суточные окна и зоны тарифа начинаются в полночь UTC", tzSetHa: "Взять пояс Home Assistant ({tz})", tzSaved: "Часовой пояс сохранён", tzPosix: "Строка POSIX TZ", localTime: "Местное время хаба",
     emptyPoints: "Точек пока нет. Они появляются, когда канал модуля или вход узла привязан — см. вкладку «Сеть».", emptySensors: "Нет каналов датчиков: подключите модуль rbAmp или сопрягите узел.", emptyNodes: "Узлы ещё не сопряжены. Нажмите «Сопряжение» и включите узел в течение 3 минут.", emptyRules: "Дешёвых окон пока нет. Добавьте правило, чтобы хаб отмечал дешёвые периоды.", emptyHistory: "Сохранённой истории по этой точке ещё нет — первый полный час появится в начале часа.",
     showMore: "Показать ещё {n}", total: "Итого", ruleType: "Тип правила", searchWindow: "Окно поиска", durationSel: "Время работы", finishBy: "Завершить к", allDay: "весь день", min: "мин", h: "ч", perKwh: "/кВт·ч",
@@ -96,7 +110,7 @@ const STR = {
     tzPosixLabel: "Часовой пояс (формат POSIX)", tzHaBtn: "Взять пояс Home Assistant", configVersion2: "Версия конфигурации", nowMarker: "сейчас", windowMarker: "дешёвое окно",
     hubOffline: "Хаб не на связи. Настройки, точки и история недоступны, пока он не переподключится; панель обновится сама.", offlineList: "Хаб не на связи — список загрузится после восстановления связи.",
     haCurrency: "Валюта Home Assistant: {cur}", useHaCurrency: "Взять {cur}", currencyMismatch: "Хаб считает в {hub}, а Home Assistant подписывает деньги как {ha}. Валюта должна быть одна: введите {ha} здесь или смените валюту Home Assistant в Настройки → Система → Общие.", zoneCurrencyMismatch: "Цены зоны {zone} в {zone_cur}; тарифный план и Home Assistant используют {ha}. Хабу нужен план в {zone_cur} — смените валюту плана на вкладке «Тариф» и валюту Home Assistant в Настройки → Система → Общие.",
-    boundInputs: "Привязано входов", reusePoint: "Вернуть удалённую точку (вернётся её история)", retiredPoint: "Какую удалённую точку вернуть", hRetiredPoint: "Устройство хранит идентификаторы удалённых точек; выберите ту, которую продолжает эта точка. Имя, введённое выше, сохраняется.", noRetired: "Удалённых точек на этом хабе нет. Здесь можно вернуть удалённую точку.", hReuse: "Удалённая точка сохраняет свой идентификатор, чтобы её история не смешалась; отметьте, чтобы продолжить одну из них, иначе новая точка получит новый идентификатор.", tombstoned: "Этот идентификатор принадлежит удалённой точке. Отметьте «Вернуть удалённую точку» и выберите её, либо укажите другое имя.", code_POINT_TAKEN: "Это имя уже занято другой точкой.", code_SENSOR_BOUND: "Этот канал датчика уже привязан к точке — сначала перепривяжите или удалите её.", code_ROLE_SUPPLY_LOCKED: "Роль точки ввода здесь изменить нельзя.", code_NOT_PHASE_MODULE: "У этого модуля нет пофазных входов, фазу назначить нельзя.",
+    boundInputs: "Привязано входов", reusePoint: "Вернуть удалённую точку (её слаг)", retiredPoint: "Какую удалённую точку вернуть", hRetiredPoint: "Устройство хранит идентификаторы удалённых точек; выберите ту, которую продолжает эта точка. Имя, введённое выше, сохраняется.", noRetired: "Удалённых точек на этом хабе нет. Здесь можно вернуть удалённую точку.", hReuse: "Удалённая точка сохраняет свой слаг; отметьте, чтобы отдать его новой точке, иначе она получит новый. Почасовая история удалённой точки на хабе стёрта, а её числовой идентификатор — просто следующий свободный у хаба: статистика Home Assistant под старым идентификатором продолжится, только если он вернётся, какой бы цепи он ни достался.", tombstoned: "Этот идентификатор принадлежит удалённой точке. Отметьте «Вернуть удалённую точку» и выберите её, либо укажите другое имя.", code_POINT_TAKEN: "Это имя уже занято другой точкой.", code_SENSOR_BOUND: "Этот канал датчика уже привязан к точке — сначала перепривяжите или удалите её.", code_ROLE_SUPPLY_LOCKED: "Роль точки ввода здесь изменить нельзя.", code_NOT_PHASE_MODULE: "У этого модуля нет пофазных входов, фазу назначить нельзя.",
     signalFlags: "Пороги сигнала", buyCheapBelow: "«Дёшево», когда покупка ниже", sellLowBelow: "«Продажа низкая», когда продажа ниже", peaks: "Пики потребления (тариф за мощность)", cycleDay: "Расчётный период начинается с числа", max15: "Наибольшее 15-мин среднее", maxHour: "Наибольший час", top3: "Среднее 3 наибольших дней", noDyn: "Прошивка этого хаба не поддерживает динамические цены; действует только отправка из Home Assistant ниже.",
     save: "Сохранить", cancel: "Отмена", apply: "Применить", close: "Закрыть", shortName: "Короткое имя", ratedPower: "Номинальная мощность, Вт", maxCurrent: "Макс. ток, А", phase: "Фаза",
     invertSign: "Инвертировать знак", ctModel: "Модель токовых клещей", hCtModel: "Клещи на этом канале; хаб сразу пересчитывает с новой моделью. Нужен откалиброванный модуль — иначе хаб откажет и скажет об этом.", groupId: "Группа", module: "Модуль", channel: "Канал", sensor: "Канал датчика", created: "Точка создана", saved: "Сохранено", deleted: "Точка удалена",
@@ -356,8 +370,8 @@ class RbgridPanel extends HTMLElement {
     if (!this.s.hub) return;
     const tab = this.s.tab; const seq = (this._loadSeq = (this._loadSeq || 0) + 1); const stale = () => seq !== this._loadSeq;
     try {
-      if (tab === "overview") { await Promise.all([this._load("tele", "telemetry_data", null, true), this._load("units", "units")]); const hubs = await this._hass.callWS({ type: "rbgrid/hubs" }); const h = hubs.find((x) => x.entry_id === this.s.hub.entry_id); if (h) this.s.hub = { ...this.s.hub, ...h }; if (stale()) return; this._timers.push(setInterval(() => this._refreshTele(), 10000)); }
-      else if (tab === "points") { await Promise.all([this._load("units", "units"), this._load("sensors", "sensors"), this._schema(), this._load("tele", "telemetry_data")]); }
+      if (tab === "overview") { await Promise.all([this._load("tele", "telemetry_data", null, true), this._load("units", "units"), this._loadHaSlots()]); const hubs = await this._hass.callWS({ type: "rbgrid/hubs" }); const h = hubs.find((x) => x.entry_id === this.s.hub.entry_id); if (h) this.s.hub = { ...this.s.hub, ...h }; if (stale()) return; this._timers.push(setInterval(() => this._refreshTele(), 10000)); }
+      else if (tab === "points") { await Promise.all([this._load("units", "units"), this._load("sensors", "sensors"), this._schema(), this._load("tele", "telemetry_data"), this._loadHaSlots()]); }
       else if (tab === "tariff") { await Promise.all([this._load("tariff", "tariff"), this._load("price", "price", null, true), this._schema()]); const hubs = await this._hass.callWS({ type: "rbgrid/hubs" }); const h = hubs.find((x) => x.entry_id === this.s.hub.entry_id); if (h) this.s.hub = { ...this.s.hub, ...h }; }
       else if (tab === "prices") {
         await Promise.all([this._schema(), this._load("price", "price", null, true)]);
@@ -401,6 +415,11 @@ class RbgridPanel extends HTMLElement {
     const raw = this.s.data.units?.data?.units || this.s.data.units?.units || [];
     return raw.map((u) => ({ ...u, hex: hex4(u.unit_id) }));
   }
+  // Slot map of the hub (component 1.3.2+: `get ha_slots`); null on a hub without the section → the Slot column is a number only
+  async _loadHaSlots() { if (this.s.data.ha_slots !== undefined) return this.s.data.ha_slots; try { const d = await this._get("ha_slots"); this.s.data.ha_slots = d?.slots ? d : (d?.data?.slots ? d.data : null); } catch (e) { this.s.data.ha_slots = null; } return this.s.data.ha_slots; }
+  _haSlots() { return this.s.data.ha_slots || null; }
+  _slotOf(u) { const hs = this._haSlots(); if (hs) { const e = (hs.slots || []).find((x) => x.state === "held" && x.unit === u.hex); return e ? String(e.slot) : null; } return this._slotByName(u.name); }
+  _unslotted(u) { return ((this._haSlots() || {}).unslotted || []).find((x) => x.unit === u.hex) || null; }
   _slotByName(name) { const slots = this.s.ents?.slots || {}; for (const [n, m] of Object.entries(slots)) if (this._st(m.Name)?.state === name) return n; return null; }
   _st(item) { return item ? this._hass.states[item.entity_id] : undefined; }
   _hubSt(key) { return this._st(this.s.ents?.hub?.[key]); }
@@ -507,7 +526,7 @@ ${s.dialog ? this._rDialog() : ""}`;
     for (const el of this.shadowRoot.querySelectorAll("[data-live]")) {
       const [scope, slot, key, digits] = el.dataset.live.split("|");
       const st = scope === "hub" ? this._hubSt(key) : this._slotSt(slot, key);
-      if (digits === "wh" || digits === "money") { const n = digits === "wh" ? this._whOf(st) : num(st?.state); el.textContent = n === null || !st || st.state === "unavailable" ? "—" : digits === "wh" ? this._wh(n) : this._money(n, this._currency()); continue; }
+      if (digits === "wh" || digits === "money") { const n = digits === "wh" ? this._whOf(st) : num(st?.state); el.textContent = n === null || !st || st.state === "unavailable" ? "—" : digits === "wh" ? this._wh(n) : this._money(n, this._currency(), 2); continue; }
       const v = this._val(st, Number(digits || 1));
       el.textContent = el.dataset.unit === "1" && v !== "—" ? `${v} ${this._unitOf(st)}` : v;
     }
@@ -517,7 +536,7 @@ ${s.dialog ? this._rDialog() : ""}`;
       chip.className = `chip ${on ? "ok" : "bad"}`; chip.textContent = on ? this.t("online") : this.t("offline");
       // The hub went away or came back: the offline banner lives in the full template, and the lists promised to load
       // on reconnect, so re-render (offline) or reload the tab's data (online) instead of patching values only.
-      if (on !== this._online) { this._online = on; if (on) { this._invalidate("tele", "units", "sensors", "i2c", "espnow", "tariff", "time", "rules", "signal", "price", "dynprice"); this._loadTab(); } else { this.render(); } }
+      if (on !== this._online) { this._online = on; if (on) { this._invalidate("tele", "units", "sensors", "i2c", "espnow", "tariff", "time", "rules", "signal", "price", "dynprice", "ha_slots"); this._loadTab(); } else { this.render(); } }
     }
     const cv = this._hubSt("Config version"); if (cv && this.s.hub && cv.state !== this.s.hub.config_version && cv.state !== "unknown" && cv.state !== "unavailable") { this.s.hub.config_version = cv.state; this._invalidate("units", "sensors", "tariff", "i2c", "espnow"); }
   }
@@ -528,7 +547,7 @@ ${s.dialog ? this._rDialog() : ""}`;
     const zone = this._hubSt("Tariff zone"); const clock = this._hubSt("Clock set"); const demo = this._hubSt("Demo tariff");
     const units = this._unitList(); const cur = this._currency(); const H = this.s.ents?.hub || {};
     const whSpan = (key) => { const st = this._hubSt(key); const v = this._whOf(st); return `<span data-live="hub||${esc(key)}|wh">${v === null ? "—" : this._wh(v)}</span>`; };
-    const moneySpan = (key) => { const st = this._hubSt(key); const v = num(st?.state); return `<span data-live="hub||${esc(key)}|money">${v === null ? "—" : this._money(v, cur)}</span>`; };
+    const moneySpan = (key) => { const st = this._hubSt(key); const v = num(st?.state); return `<span data-live="hub||${esc(key)}|money">${v === null ? "—" : this._money(v, cur, 2)}</span>`; };
     const ps = this._hubSt("Price state")?.state; const psrc = this._hubSt("Price source")?.state;
     const vs = Object.entries(tele.units || {}).filter(([k, u]) => k !== "v_bus" && u && u.v != null).map(([, u]) => Math.round(u.v * 10)); const showV = vs.length > 1 && new Set(vs).size > 1;
     return `
@@ -552,14 +571,14 @@ ${this._loadVsSupply(units, tele)}
 <div class="card"><h2>${this.t("points")}<span class="sp"></span><button class="b o s" data-action="refresh">${this.t("refresh")}</button></h2>
 <div class="tbl"><table><thead><tr><th>${this.t("slot")}</th><th>${this.t("name")}</th><th>${this.t("role")}</th>${showV ? `<th class="n">${this.t("voltage")}</th>` : ""}<th class="n">${this.t("power")}</th><th class="n">${this.t("current")}</th><th class="n">${this.t("energyIn")}</th><th class="n">${this.t("energyOut")}</th><th class="n">${this.t("cost")}</th><th>${this.t("state")}</th></tr></thead><tbody>
 ${!units.length ? `<tr><td class="empty" colspan="${showV ? 10 : 9}">${this._online ? this.t("emptyPoints") : this.t("offlineList")}</td></tr>` : ""}
-${units.map((u) => { const slot = this._slotByName(u.name); const tu = tele.units?.[u.hex]; const on = slot ? this._slotSt(slot, "Online") : null; const present = on && on.state !== "unknown" && on.state !== "unavailable" ? on.state === "on" : tu ? tu.present : null; return `<tr class="${present === false ? "dim" : ""}">
+${units.map((u) => { const slot = this._slotOf(u); const tu = tele.units?.[u.hex]; const on = slot ? this._slotSt(slot, "Online") : null; const present = on && on.state !== "unknown" && on.state !== "unavailable" ? on.state === "on" : tu ? tu.present : null; return `<tr class="${present === false ? "dim" : ""}">
   <td>${slot ?? "—"}</td><td>${esc(u.name)}${u.hex === tele.main_unit ? ` <span class="badge">${this.t("mainInput")}</span>` : ""}</td><td>${this._roleName(u.role)}</td>
   ${showV ? `<td class="n">${tu?.v != null ? `${tu.v.toFixed(1)} V` : "—"}</td>` : ""}
   <td class="n">${slot ? this._liveSpan("slot", slot, "Power", 0) : tu ? `${esc(tu.p_act)} W` : "—"}</td>
   <td class="n">${slot ? this._liveSpan("slot", slot, "Current", 2) : tu?.i != null ? `${esc(tu.i)} A` : "—"}</td>
   <td class="n">${slot ? this._liveSpan("slot", slot, "Energy in", 1) : tu ? this._wh(tu.e_in) : "—"}</td>
   <td class="n">${slot ? this._liveSpan("slot", slot, "Energy out", 1) : tu ? this._wh(tu.e_out) : "—"}</td>
-  <td class="n">${slot ? `<span data-live="slot|${esc(slot)}|Cost|money">${this._money(num(this._slotSt(slot, "Cost")?.state), cur)}</span>` : tu?.cost_total != null ? this._money(tu.cost_total, tele.system?.tariff?.currency) : "—"}</td>
+  <td class="n">${slot ? `<span data-live="slot|${esc(slot)}|Cost|money">${this._money(num(this._slotSt(slot, "Cost")?.state), cur, 2)}</span>` : tu?.cost_total != null ? this._money(tu.cost_total, tele.system?.tariff?.currency) : "—"}</td>
   <td>${present === null ? "—" : `<span class="badge ${present ? "ok" : ""}">${present ? this.t("present") : this.t("absent")}</span>`}</td></tr>`; }).join("")}
 </tbody></table></div></div>
 <div class="card wide health"><div class="eyebrow">${this.t("health")}</div><div class="kvs">
@@ -577,6 +596,28 @@ ${units.map((u) => { const slot = this._slotByName(u.name); const tu = tele.unit
 `;
   }
 
+  // A Basic-line module measures current without direction (consumption only): the sign cannot be inverted, the
+  // checkbox would only turn consumption into export (hub firmware, 08.12)
+  _unsignedSource(u) {
+    const sn = (this.s.data.sensors?.sensors || []).find((x) => x.unit_id === u.hex); if (!sn) return false;
+    if (sn.line) return sn.line === "basic";  // the sensor says its module line (1.3.1+ for bus channels; node inputs once the hub reports it)
+    if (sn.iface === "i2c") { const md = (this.s.data.sensors?.modules || []).find((m) => m.module === sn.module) || (this.s.data.i2c?.modules || []).find((m) => m.module === sn.module && m.bus === sn.bus); return md?.line === "basic" || /^BASIC/i.test(md?.model || ""); }
+    return false;  // a node input without a line: the hub decides (1.3.2 answers BASIC_NO_INVERT on a BASIC module behind the node)
+  }
+  _slotCell(u) {
+    const hs = this._haSlots(); const slot = this._slotOf(u);
+    if (!hs) return slot ?? "—";
+    if (slot) { const held = (hs.slots || []).find((x) => String(x.slot) === slot); return `${esc(slot)}${held?.switched_off ? ` <span class="muted">${this.t("slotHeldOff")}</span>` : ""}`; }
+    const r = this._unslotted(u)?.reason; const k = r ? `slotR_${r}` : null; return `— ${k ? `<span class="muted">${esc(this.t(k) === k ? r : this.t(k))}</span>` : ""}`;
+  }
+  _slotButtons(u) {
+    const hs = this._haSlots(); if (!hs || !this._online) return "";
+    const slot = this._slotOf(u);
+    if (slot) return `<button class="b o s" data-action="slot-off" data-arg="${esc(u.hex)}" data-name="${esc(u.name)}" data-slot="${esc(slot)}">${this.t("slotOff")}</button>`;
+    // A point in neither list (the voltage bus, an inactive point) takes no slot: no button (the hub refuses with NOT_SLOT_POINT)
+    return this._unslotted(u) ? `<button class="b o s" data-action="slot-give" data-arg="${esc(u.hex)}">${this.t("slotGive")}</button>` : "";
+  }
+  _freeHaSlots() { return ((this._haSlots() || {}).slots || []).filter((x) => x.state === "new" || x.state === "waiting"); }
   _r_points() {
     const units = this._unitList(); const sensors = this.s.data.sensors?.sensors || []; const free = this._freeSensors();
     return `<div class="card"><h2>${this.t("points")}<span class="sp"></span><button class="b o s" data-action="refresh">${this.t("refresh")}</button><button class="b s" data-action="dlg-create" ${free.length && this._online ? "" : `disabled title="${esc(this._online ? this.t((this.s.data.sensors?.sensors || []).length ? "noFreeSensors" : "noSensorsYet") : this.t("offlineList"))}"`}>${this.t("addPoint")}</button></h2>
@@ -584,8 +625,8 @@ ${!free.length && this._online && units.length ? `<p class="hint">${this.t("noFr
 <div class="tbl"><table><thead><tr><th>ID</th><th>${this.t("name")}</th><th>${this.t("role")}</th><th>${this.t("source")}</th><th class="n">${this.t("ratedPower")}</th><th class="n">${this.t("maxCurrent")}</th><th>${this.t("phase")}</th><th>${this.t("slot")}</th><th>${this.t("actions")}</th></tr></thead><tbody>
 ${!units.length ? `<tr><td class="empty" colspan="9">${this._online ? this.t("emptyPoints") : this.t("offlineList")}</td></tr>` : ""}
 ${units.map((u) => `<tr class="${u.is_active ? "" : "dim"}"><td>${esc(u.hex)}</td><td>${esc(u.name)}${u.short_name ? ` <span class="muted">${esc(u.short_name)}</span>` : ""}<div class="muted">${esc(u.point || "")}</div></td><td>${this._roleName(u.role)}</td><td>${esc(this._sourceText(u))}</td>
-  <td class="n">${u.rated_power_w ?? "—"}</td><td class="n">${u.max_current_a ?? "—"}</td><td>${this._phaseName(u.phase)}</td><td>${this._slotByName(u.name) ?? "—"}</td>
-  <td class="row"><button class="b o s" data-action="dlg-edit" data-arg="${esc(u.hex)}">${this.t("edit")}</button>${(u.sources?.[0]?.source_type === "I2C_SENSOR") ? `<button class="b o s" data-action="dlg-rebind" data-arg="${esc(u.hex)}">${this.t("rebind")}</button>` : ""}</td></tr>`).join("")}
+  <td class="n">${u.rated_power_w ?? "—"}</td><td class="n">${u.max_current_a ?? "—"}</td><td>${this._phaseName(u.phase)}</td><td>${this._slotCell(u)}</td>
+  <td class="row"><button class="b o s" data-action="dlg-edit" data-arg="${esc(u.hex)}">${this.t("edit")}</button>${this._slotButtons(u)}${(u.sources?.[0]?.source_type === "I2C_SENSOR") ? `<button class="b o s" data-action="dlg-rebind" data-arg="${esc(u.hex)}">${this.t("rebind")}</button>` : ""}</td></tr>`).join("")}
 </tbody></table></div></div>
 <div class="card"><h2>${this.t("sensor")}</h2><div class="tbl"><table><thead><tr><th>${this.t("source")}</th><th>${this.t("module")}</th><th>${this.t("channel")}</th><th>CT</th><th>${this.t("unit")}</th><th>${this.t("state")}</th></tr></thead><tbody>
 ${!sensors.length ? `<tr><td class="empty" colspan="6">${this._online ? this.t("emptySensors") : this.t("offlineList")}</td></tr>` : ""}
@@ -648,7 +689,7 @@ ${this.s.scan ? `<p>${this.s.scan.found?.length ? this.t("scanResult", { bus: th
 <h3 class="sub">${this.t("modules").replace(" online", "").replace(" онлайн", "")}</h3>
 <div class="tbl"><table><thead><tr><th>${this.t("module")}</th><th>${this.t("bus")}</th><th>${this.t("addr")}</th><th>${this.t("model")}</th><th>${this.t("fw")}</th><th class="n">${(i2c.modules || []).length && (i2c.modules || []).every((m) => m.metering_points != null) ? this.t("pointsOn") : this.t("boundInputs")}</th><th>${this.t("state")}</th></tr></thead><tbody>
 ${!(i2c.modules || []).length ? `<tr><td class="empty" colspan="7">${this.t("emptySensors")}</td></tr>` : ""}
-${(i2c.modules || []).map((m) => { const sm = (this.s.data.sensors?.modules || []).find((x) => x.module === m.module); return `<tr class="${m.present ? "" : "dim"}"><td>${esc(m.module)}</td><td>${esc(m.bus)}</td><td>${hexAddr(m.addr)}</td><td>${esc(m.model)}</td><td>${esc(sm?.fw_name || "")}</td><td class="n">${(i2c.modules || []).every((x) => x.metering_points != null) ? m.metering_points : m.points}</td><td><span class="badge ${m.present ? "ok" : ""}">${m.present ? this.t("present") : this.t("absent")}</span>${(i2c.buses || []).filter((b) => b.up && b.bus !== m.bus).map((b) => ` <button class="b o s" data-action="i2c-bus" data-arg="${esc(m.module)}" data-bus="${esc(b.bus)}">${this.t("moveToBus", { bus: b.bus })}</button>`).join("")}</td></tr>`; }).join("")}
+${(i2c.modules || []).map((m) => { const sm = (this.s.data.sensors?.modules || []).find((x) => x.module === m.module); return `<tr class="${m.present ? "" : "dim"}"><td>${esc(m.module)}</td><td>${esc(m.bus)}</td><td>${hexAddr(m.addr)}</td><td>${esc(m.model)}</td><td>${esc(sm?.fw_name || "")}</td><td class="n">${(i2c.modules || []).every((x) => x.metering_points != null) ? m.metering_points : m.points}</td><td><span class="badge ${m.present ? "ok" : ""}">${m.present ? this.t("present") : this.t("absent")}</span>${m.present ? ` <button class="b o s" data-action="i2c-addr" data-arg="${esc(m.module)}">${this.t("changeAddr")}…</button>` : ""}${(i2c.buses || []).filter((b) => b.up && b.bus !== m.bus).map((b) => ` <button class="b o s" data-action="i2c-bus" data-arg="${esc(m.module)}" data-bus="${esc(b.bus)}">${this.t("moveToBus", { bus: b.bus })}</button>`).join("")}</td></tr>`; }).join("")}
 </tbody></table></div></div>
 <div class="card"><h2>${this.t("espnow")} <span class="badge ${en.running ? "ok" : "fail"}">${en.running ? this.t("up") : this.t("down")}</span><span class="sp"></span>${en.pairing_open ? `<button class="b o s" data-action="espnow" data-arg="pair_cancel">${this.t("pairCancel")}</button>` : `<button class="b ${en.running ? "" : "o"} s" data-action="espnow" data-arg="pair" ${en.enabled === "off" ? `disabled title="${this.t("espnowOff")}"` : ""}>${this.t("pair")}</button>`}</h2>
 <div class="legend" style="margin-bottom:8px"><span>${this.t("chan")}: ${en.channel ?? "—"}</span><span>·</span><span>${(en.nodes || []).length} ${this.t("paired")}</span><span>·</span><span>${en.pairing_open ? `<span class="badge ok">${this.t("pairingOpen", { s: en.pairing_left_s })}</span>` : this.t("pairingClosed")}</span></div>
@@ -873,7 +914,9 @@ ${list.map((r) => `<tr class="${r.enabled === false ? "dim" : ""}"><td><input ty
 
   _rDialog() {
     const d = this.s.dialog; const en = this.s.schema?.enums || {}; const u = d.unit || {};
-    const roleSel = (cur) => `<select name="role">${(en.role || []).map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${this._roleName(r)}</option>`).join("")}</select>`;
+    // A consumption-only source (Basic-line module) cannot be a source or a storage: direction is what those roles are
+    const unsigned = d.kind === "edit" && this._unsignedSource(u);
+    const roleSel = (cur) => `<select name="role">${(en.role || []).filter((r) => !unsigned || r === cur || !["RENEWABLE_SOURCE", "STORAGE_SYSTEM"].includes(r)).map((r) => `<option value="${esc(r)}" ${r === cur ? "selected" : ""}>${this._roleName(r)}</option>`).join("")}</select>${unsigned ? `<span class="hint">${this.t("hRoleUnsigned")}</span>` : ""}`;
     const phaseSel = (cur) => `<select name="phase">${Object.entries(en.phase || {}).map(([k, v]) => `<option value="${esc(k)}" ${Number(k) === Number(cur) ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
     let body = "", title = "";
     const hint = (k) => `<span class="hint">${this.t(k)}</span>`;
@@ -887,7 +930,7 @@ ${list.map((r) => `<tr class="${r.enabled === false ? "dim" : ""}"><td><input ty
 <label class="f">${this.t("ratedPower")}<input type="number" name="rated_power_w" value="${u.rated_power_w ?? ""}" min="0">${hint("hRated")}</label>
 <label class="f">${this.t("maxCurrent")}<input type="number" step="0.1" name="max_current_a" value="${u.max_current_a ?? ""}" min="0">${hint("hMaxCur")}</label>
 <label class="f">${this.t("groupId")}<input type="number" name="group_id" value="${u.group_id ?? 0}" min="0">${hint("hGroup")}</label>
-<label class="f"><span class="c"><input type="checkbox" name="invert_sign" ${u.sources?.[0]?.invert_sign ? "checked" : ""}> ${this.t("invertSign")}</span>${hint("hInvert")}</label>
+${this._unsignedSource(u) ? `<div class="muted">${this.t("consumptionOnlyEdit")}</div>` : `<label class="f"><span class="c"><input type="checkbox" name="invert_sign" ${u.sources?.[0]?.invert_sign ? "checked" : ""}> ${this.t("invertSign")}</span>${hint("hInvert")}</label>`}
 ${(() => { const sn = (this.s.data.sensors?.sensors || []).find((x) => x.unit_id === u.hex); const md = sn && (this.s.data.sensors?.modules || []).find((m) => m.module === sn.module); const models = en.ct_model || {};
   return sn && md?.ct_settable && Object.keys(models).length ? `<label class="f">${this.t("ctModel")}<select name="ct_code">${Object.entries(models).map(([k, v]) => `<option value="${esc(k)}" ${Number(k) === Number(sn.ct_code) ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>${hint("hCtModel")}</label>` : ""; })()}
 </div>`;
@@ -906,6 +949,14 @@ ${(() => { const tombs = this.s.data.units?.data?.point_tombstones || this.s.dat
   ? `<label class="f"><span class="c"><input type="checkbox" name="reuse" data-change="reuse-toggle"> ${this.t("reusePoint")}</span>${hint("hReuse")}</label>
 <label class="f reuse-pick" hidden>${this.t("retiredPoint")}<select name="reuse_point">${tombs.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select>${hint("hRetiredPoint")}</label>`
   : `<div class="muted">${this.t("noRetired")}</div>`; })()}</div>`;
+    } else if (d.kind === "addr") {
+      const m = d.module; title = this.t("addrDlg", { module: m.module }); const used = new Set([...(this.s.data.i2c?.modules || []).filter((x) => x.bus === m.bus).map((x) => Number(x.addr)), ...(d.taken || [])]);
+      const free = Array.from({ length: 15 }, (_, k) => 0x51 + k).filter((a) => !used.has(a));
+      body = `<div class="fields"><div class="kv"><span>${this.t("bus")}</span><span>${esc(m.bus)}</span></div><div class="kv"><span>${this.t("addr")}</span><span>${hexAddr(m.addr)} · ${esc(m.model || "")}</span></div>
+${free.length ? `<label class="f">${this.t("newAddr")}<select name="addr">${free.map((a) => `<option value="${a}">${hexAddr(a)}</option>`).join("")}</select>${hint("hAddr")}</label>` : `<div class="muted">${this.t("noFreeAddr")}</div>`}</div>`;
+    } else if (d.kind === "slot") {
+      title = this.t("slotDlg", { name: u.name }); const free = this._freeHaSlots(); const names = Object.fromEntries(this._unitList().map((x) => [x.hex, x.name]));
+      body = `<div class="fields">${free.length ? `<label class="f">${this.t("slotPick")}<select name="slot">${free.map((x) => `<option value="${esc(x.slot)}">${esc(x.slot)} · ${x.state === "waiting" ? esc(this.t("slotWaiting", { unit: x.last_unit || "", name: names[x.last_unit] || x.name || "" }).replace("{name}", names[x.last_unit] || x.name || "")) : this.t("slotNew")}</option>`).join("")}</select>${hint("hSlotGive")}</label>` : `<div class="muted">${this.t("slotNone")}</div>`}</div>`;
     } else if (d.kind === "rule") {
       const r = d.rule; title = r.id ? `${this.t("edit")} · ${esc(r.name)}` : this.t("addRule"); this._dlgSub = this.t(`k_${esc(r.kind)}`);
       const hsel = (name, val, max) => `<select name="${esc(name)}">${Array.from({ length: max + 1 }, (_, k) => `<option value="${esc(k)}" ${k === Number(val ?? 0) ? "selected" : ""}>${String(k).padStart(2, "0")}:00</option>`).join("")}</select>`;
@@ -940,7 +991,7 @@ ${r.kind !== "threshold" ? `<label class="f">${this.t("durationSel")}${dur(r.per
     this.s.msg = null;
     try {
       if (a === "menu") this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
-      else if (a === "refresh") { this._invalidate("tele", "units", "sensors", "tariff", "i2c", "espnow"); this.s.scan = null; await this._loadTab(); }
+      else if (a === "refresh") { this._invalidate("tele", "units", "sensors", "tariff", "i2c", "espnow", "ha_slots"); this.s.scan = null; await this._loadTab(); }
       else if (a === "dlg-close") { this._closeDialog(false); }
       else if (a === "confirm-yes") { this._closeDialog(true); }
       else if (a === "cur-ha") { const inp = this.shadowRoot.querySelector('form[data-form="tariff"] input[name="currency_code"]'); if (inp) { inp.value = arg; inp.focus(); inp.closest("form")?.requestSubmit(); } }
@@ -954,6 +1005,14 @@ ${r.kind !== "threshold" ? `<label class="f">${this.t("durationSel")}${dur(r.per
       else if (a === "dlg-edit") { this.s.dialog = { kind: "edit", unit: this._unitList().find((u) => u.hex === arg) }; this.render(); }
       else if (a === "dlg-rebind") { this.s.dialog = { kind: "rebind", unit: this._unitList().find((u) => u.hex === arg) }; this.render(); }
       else if (a === "dlg-create") { this.s.dialog = { kind: "create" }; this.render(); }
+      else if (a === "i2c-addr") {
+        const m = (this.s.data.i2c?.modules || []).find((x) => String(x.module) === arg); if (!m) return;
+        // The hub checks a new address against the bus, not only against its modules: scan first and leave out everything that answers
+        let taken = []; try { const r = await this._call({ cmd: "set", section: "i2c", data: { op: "scan", bus: Number(m.bus) } }); const rep = r.data?.reply || r.reply || r; taken = (rep.devices || rep.found || []).map((x) => Number(x.addr ?? x)).filter((x) => !Number.isNaN(x)); } catch (e) { /* no scan: the configured modules alone */ }
+        this.s.dialog = { kind: "addr", module: m, taken }; this.render();
+      }
+      else if (a === "slot-give") { this.s.dialog = { kind: "slot", unit: this._unitList().find((u) => u.hex === arg) }; this.render(); }
+      else if (a === "slot-off") { if (!(await this._confirm(this.t("confirmSlotOff", { name: el.dataset.name, slot: el.dataset.slot }).split("{slot}").join(el.dataset.slot), this.t("yesTakeOff")))) return; await this._call({ cmd: "set", section: "ha_slot", unit: arg, slot: null }); this.s.msg = this.t("slotSaved"); this._invalidate("ha_slots", "units", "tele"); await new Promise((r) => setTimeout(r, 1500)); await this._loadTab(); }
       else if (a === "delete") { if (this.s.dialog) { this.s.dialog = null; } if (!(await this._confirm(this.t("confirmDelete", { name: el.dataset.name }), this.t("yesDelete")))) return; await this._call({ cmd: "unit", op: "delete", unit: arg }); this.s.msg = this.t("deleted"); this._invalidate("units", "sensors", "tele", "i2c"); await this._loadTab(); }
       else if (a === "scan") { const r = await this._call({ cmd: "set", section: "i2c", data: { op: "scan", bus: Number(arg) } }); const rep = r.data?.reply || r.reply || r; this.s.scan = { bus: Number(arg), found: rep.devices || rep.found || [], raw: r }; this.render(); }
       else if (a === "i2c-bus") { const bus = Number(el.dataset.bus); if (!(await this._confirm(this.t("moveConfirm", { module: arg, bus })))) return; await this._call({ cmd: "set", section: "i2c", data: { op: "bus", module: Number(arg), bus } }); this.s.msg = this.t("saved"); this._invalidate("i2c", "sensors", "units"); await this._loadTab(); }
@@ -999,7 +1058,7 @@ ${r.kind !== "threshold" ? `<label class="f">${this.t("durationSel")}${dur(r.per
         const u = this.s.dialog.unit; const data = {};
         for (const k of ["name", "short_name", "role"]) if (v(k) !== null && v(k) !== (k === "short_name" ? u.short_name || "" : u[k])) data[k] = v(k);
         for (const k of ["rated_power_w", "max_current_a", "group_id", "phase"]) { const n = num(v(k)); if (n !== null && n !== Number(u[k])) data[k] = n; }
-        const inv = fd.get("invert_sign") === "on"; if (inv !== Boolean(u.sources?.[0]?.invert_sign)) data.invert_sign = inv;
+        if (!this._unsignedSource(u)) { const inv = fd.get("invert_sign") === "on"; if (inv !== Boolean(u.sources?.[0]?.invert_sign)) data.invert_sign = inv; }
         const ctNow = (this.s.data.sensors?.sensors || []).find((x) => x.unit_id === u.hex)?.ct_code; const ctNew = v("ct_code"); if (ctNew !== null && ctNow !== undefined && Number(ctNew) !== Number(ctNow)) data.ct_code = Number(ctNew);
         if (Object.keys(data).length) {
           try { await this._call({ cmd: "unit", op: "patch", unit: hex, data }); }
@@ -1007,6 +1066,15 @@ ${r.kind !== "threshold" ? `<label class="f">${this.t("durationSel")}${dur(r.per
           await new Promise((r) => setTimeout(r, 1500));
         }
         this.s.dialog = null; this.s.msg = this.t("saved"); this._invalidate("units", "tele", "sensors"); await this._loadTab();
+      } else if (kind === "addr") {
+        const addr = num(v("addr")); if (addr === null) throw new Error(this.t("noFreeAddr"));
+        try { await this._call({ cmd: "set", section: "i2c", data: { op: "address", module: Number(this.s.dialog.module.module), addr } }); }
+        catch (err) { throw new Error(/already taken/i.test(err.message) ? this.t("addrTaken", { addr: hexAddr(addr) }) : this._friendlyErr(err.message)); }
+        this.s.dialog = null; this.s.msg = this.t("addrSaved"); this.s.scan = null; this._invalidate("i2c", "sensors", "units", "tele"); await new Promise((r) => setTimeout(r, 1500)); await this._loadTab();
+      } else if (kind === "slot") {
+        const slot = num(v("slot")); if (slot === null) throw new Error(this.t("slotNone"));
+        await this._call({ cmd: "set", section: "ha_slot", unit: hex, slot });
+        this.s.dialog = null; this.s.msg = this.t("slotSaved"); this._invalidate("ha_slots", "units", "tele"); await new Promise((r) => setTimeout(r, 1500)); await this._loadTab();
       } else if (kind === "rebind") {
         const [module, ch] = String(v("sensor")).split(":").map(Number);
         await this._call({ cmd: "unit", op: "rebind", unit: hex, data: { module, ch } });
@@ -1045,10 +1113,11 @@ ${r.kind !== "threshold" ? `<label class="f">${this.t("durationSel")}${dur(r.per
         await this._saveRules(this._rulesPayload(), sig);
       } else if (kind === "rule") {
         const r0 = this.s.dialog.rule; const list = this._rulesPayload();
-        const r = { id: r0.id || (Math.max(0, ...list.map((x) => x.id)) + 1), name: v("name"), kind: v("kind"), enabled: fd.get("enabled") === "on" };
+        // A new rule goes out without an id: the hub gives one (never reused); the list is re-read after saving
+        const r = { ...(r0.id ? { id: r0.id } : {}), name: v("name"), kind: v("kind"), enabled: fd.get("enabled") === "on" };
         if (r.kind === "threshold") { r.on_below = num(v("on_below")); r.off_above = num(v("off_above")); }
         else { r.periods = num(v("periods")); r.consecutive = fd.get("consecutive") === "on"; if (r.kind === "cheapest") { r.from_h = num(v("from_h")); r.to_h = num(v("to_h")); } else r.deadline_h = num(v("deadline_h")); }
-        const i = list.findIndex((x) => x.id === r.id); if (i >= 0) list[i] = r; else list.push(r);
+        const i = r.id ? list.findIndex((x) => x.id === r.id) : -1; if (i >= 0) list[i] = r; else list.push(r);
         await this._saveRules(list); this.s.dialog = null; this.render();
       } else if (kind === "tariff") {
         let plan;

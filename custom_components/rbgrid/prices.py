@@ -8,17 +8,17 @@ they are re-sent whenever the hub reconnects.
 Device capacity. Package images 1.2.0 and later keep 192 entries (2 × 96 15-minute periods),
 older builds 48. Since the day-ahead markets moved to 15-minute prices (SDAC, October
 2025) a day is 96 entries, so on a 48-entry hub a "today + tomorrow" list is packed: the
-next quarters stay exact, the tail is collapsed into hourly time-weighted means until
+next 15-minute periods stay exact, the tail is collapsed into hourly time-weighted means until
 everything fits (:func:`pack_entries`). The pusher does not know the firmware: it probes
 once per connection — sends the full list, reads ``get price`` back, and if the device
 kept fewer than it sent, clears and re-sends the packed list, remembering the cap until
-the hub reconnects. It re-sends at every quarter boundary, so while Home Assistant is
+the hub reconnects. It re-sends at every 15-minute boundary, so while Home Assistant is
 up the exact window rolls forward; without Home Assistant the hub still has the stored
 list (hourly means on a 48-entry hub), and the tariff plan's zones after that.
 
 Entries are sent newest first: older builds purged, on every new entry, the
 entries that ended more than 24 h before *its* start, so an ascending today + tomorrow
-list lost today's quarters; descending order keeps them, and the fixed build does not
+list lost today's 15-minute periods; descending order keeps them, and the fixed build does not
 care about order.
 
 Supported entity shapes (first match wins):
@@ -32,7 +32,7 @@ Supported entity shapes (first match wins):
   ``data`` — with a start-like key (``start``, ``time``, ``startsAt``, ``from``,
   ``start_time``) and a price-like key (``value``, ``price``, ``total``, ``buy``,
   ``price_ct_per_kwh``);
-* otherwise the entity *state* is one price, valid from the current quarter hour
+* otherwise the entity *state* is one price, valid from the current 15-minute period
   until the end of the next full hour; it is re-sent on every state change (so a
   state-only sensor gives the hub about two hours of autonomy — pick a sensor that
   carries the list when the hub must price on its own).
@@ -57,7 +57,7 @@ from .hub import RbgridError, RbgridHub
 _LOGGER = logging.getLogger(__name__)
 
 DEVICE_CAP = 192  # entries the device keeps (package images 1.2.0 and later, RBGRID_CMD.md "External price")
-DEVICE_CAP_LEGACY = 48  # older firmware; 12 h of quarter-hour prices
+DEVICE_CAP_LEGACY = 48  # older firmware; 12 h of 15-minute prices
 MAX_ENTRIES = DEVICE_CAP
 _START_KEYS = ("start", "time", "startsAt", "from", "start_time", "datetime", "timestamp")
 _END_KEYS = ("end", "until", "end_time", "endsAt")
@@ -138,8 +138,8 @@ def _hourly(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def pack_entries(rows: list[dict[str, Any]], limit: int = MAX_ENTRIES) -> list[dict[str, Any]]:
     """Fit sorted rows into the device's limit: the first rows exact, the tail as hourly means.
 
-    96 quarter-hour prices for today + 96 for tomorrow do not fit in 48 entries; this keeps as
-    many leading quarters exact as the hourly tail allows (typically ~6 h exact + ~30 h hourly).
+    96 15-minute prices for today + 96 for tomorrow do not fit in 48 entries; this keeps as
+    many leading 15-minute periods exact as the hourly tail allows (typically ~6 h exact + ~30 h hourly).
     """
     if len(rows) <= limit:
         return rows
@@ -219,7 +219,7 @@ class PricePusher:
         hub_cv = self.hub.entity_map()["hub"].get("Config version")
         if hub_cv:
             self._unsubs.append(async_track_state_change_event(self.hass, [hub_cv["entity_id"]], self._on_hub_change))
-        # Every quarter boundary: the exact window of a packed list rolls forward (and a state-only
+        # Every 15-minute boundary: the exact window of a packed list rolls forward (and a state-only
         # sensor stays covered); the device drops nothing on a re-send with the same starts.
         self._unsubs.append(async_track_time_change(self.hass, self._on_timer, minute=[0, 15, 30, 45], second=20))
         await self._push_guarded()
