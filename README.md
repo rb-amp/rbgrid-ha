@@ -178,23 +178,23 @@ typing ids.
 
 The guide, page by page — the same text as the Home Assistant pages on rbgrid.io, kept here with the integration:
 
-1. [Set up RBgrid in Home Assistant with ESPHome](docs/guide/esphome-setup.md) — from the board on your desk to the cost of one circuit.
-2. [Points and modules](docs/guide/points-and-modules.md) — module addresses, the fields of a point, which points stay live entities.
-3. [The panel, tab by tab](docs/guide/panel-tabs.md) — the seven tabs of the RBgrid Hub panel.
-4. [The Energy dashboard, field by field](docs/guide/energy-dashboard.md) — which entity goes where, and what each wrong answer looks like.
-5. [Nodes](docs/guide/nodes.md) — pairing from the panel, where a node's inputs land, a quiet node vs a quiet module.
-6. [Automations](docs/guide/automations.md) — cheap windows, events and thresholds.
-7. [FAQ](docs/guide/faq.md) — entities and slots, prices, history, updates.
-8. [Build RBgrid into your own ESPHome configuration](docs/guide/esphome-own-build.md) — the component in a YAML of your own.
+1. [Set up RBgrid in Home Assistant with ESPHome](docs/esphome-setup.md) — from the board on your desk to the cost of one circuit.
+2. [Points and modules](docs/points-and-modules.md) — module addresses, the fields of a point, which points stay live entities.
+3. [The panel, tab by tab](docs/panel-tabs.md) — the seven tabs of the RBgrid Hub panel.
+4. [The Energy dashboard, field by field](docs/energy-dashboard.md) — which entity goes where, and what each wrong answer looks like.
+5. [Nodes](docs/nodes.md) — pairing from the panel, where a node's inputs land, a quiet node vs a quiet module.
+6. [Automations](docs/automations.md) — cheap windows, events and thresholds.
+7. [FAQ](docs/faq.md) — entities and slots, prices, history, updates.
+8. [Build RBgrid into your own ESPHome configuration](docs/esphome-own-build.md) — the component in a YAML of your own.
 
 ## More
 
 Shorter notes, measured on the test installation:
 
-- [External prices and cheap windows](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/prices.md) — a Home Assistant price entity pushed to the hub (Nord Pool, ENTSO-e, Tibber, …), and the hub's cheap windows as binary sensors for automations.
-- [What Home Assistant shows when things go wrong](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/outages.md) — reboots, reconnects, `unavailable` blips, statistics across outages.
-- [Automations and the WebSocket API](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/automations.md) — events, the tariff zone, commands from scripts, `rbgrid/*` commands for your own cards.
-- [Development](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/development.md) — deploying to a local Home Assistant, the layout of the component.
+- [External prices and cheap windows](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/reference/prices.md) — a Home Assistant price entity pushed to the hub (Nord Pool, ENTSO-e, Tibber, …), and the hub's cheap windows as binary sensors for automations.
+- [What Home Assistant shows when things go wrong](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/reference/outages.md) — reboots, reconnects, `unavailable` blips, statistics across outages.
+- [Automations and the WebSocket API](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/reference/automations.md) — events, the tariff zone, commands from scripts, `rbgrid/*` commands for your own cards.
+- [Development](https://github.com/rb-amp/rbgrid-ha/blob/main/docs/reference/development.md) — deploying to a local Home Assistant, the layout of the component.
 
 ## License
 

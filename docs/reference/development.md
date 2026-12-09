@@ -1,6 +1,6 @@
 # Development
 
-Part of [RBgrid for Home Assistant](../README.md).
+Part of [RBgrid for Home Assistant](../../README.md); the user guide is in [docs/](../README.md).
 
 `./deploy.sh` copies the component into a local Home Assistant `/config` (Docker bind mount) and
 restarts the container; `--no-restart` for panel-only (JavaScript) changes, `--dry-run` to look.

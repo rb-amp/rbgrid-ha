@@ -1,6 +1,6 @@
 # External prices and cheap windows
 
-Part of [RBgrid for Home Assistant](../README.md).
+Part of [RBgrid for Home Assistant](../../README.md); the user guide is in [docs/](../README.md).
 
 ## External prices (Nord Pool, ENTSO-e, Tibber, …)
 

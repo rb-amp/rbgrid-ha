@@ -1,6 +1,6 @@
 # What Home Assistant shows when things go wrong
 
-Part of [RBgrid for Home Assistant](../README.md).
+Part of [RBgrid for Home Assistant](../../README.md); the user guide is in [docs/](../README.md).
 
 Measured on a test hub during a fault-injection run: a hub reboot shorter than ~30 s appears as a
 sub-second `unavailable` blip about 30 s later (Home Assistant's ESPHome keepalive), so automations on
