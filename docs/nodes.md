@@ -92,7 +92,7 @@ A Basic module meters consumption only, wherever it sits: mount its clamp with t
 
 ## Updating a node
 
-A **Node 2** — the ESP32-S3 node that came with package 1.3.1 — gets an update entity of its own in Home Assistant, named `<hub> Node XXXX`. Press **Install** and the hub hands the new image to that node over the radio, with the progress shown as it goes; the panel's Network tab lists each node's version and chip.
+A **Node 2** — the ESP32-S3 node that came with package 1.3.1 — gets an update entity of its own in Home Assistant, named `<hub> Node XXXX`. Press **Update** and the hub hands the new image to that node over the radio, with the progress shown as it goes; the panel's Network tab lists each node's version and chip.
 
 An older node, on a classic ESP32, carries four inputs and takes its firmware over USB — worth knowing when you choose between the two. → [Updating the hub and its nodes](esphome-setup.md#keeping-the-hub-up-to-date)
 

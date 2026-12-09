@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import timedelta
 
 DOMAIN = "rbgrid"
-VERSION = "0.2.8"
 
 # Config entry data
 CONF_DEVICE_ID = "device_id"  # HA device registry id of the hub device

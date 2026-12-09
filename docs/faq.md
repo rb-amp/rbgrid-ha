@@ -132,10 +132,10 @@ whole hub — which is the one to use if you want to be told.
 
 **How do I update the hub now that it is in Home Assistant?**
 From Home Assistant, on image 1.3.1 and later: the hub's device page carries a **Firmware** entity
-with **Install**, and a new release also appears in *Settings → Updates*. The hub checks for itself
-every six hours and installs the image itself — no add-on and no computer. A hub that was switched
-off when a release came out finds it at its next check, within six hours of coming back; a hub
-without internet access finds nothing, and the **Install** button shows while the hub is talking to
+with **Update**, and a new release also appears in *Settings → Updates*. The hub checks for itself
+right after it starts and then every six hours, and installs the image itself — no add-on and no computer. A hub that was switched
+off when a release came out finds it about a minute after it comes back; a hub
+without internet access finds nothing, and the **Update** button shows while the hub is talking to
 Home Assistant. On image 1.2.0, the package before 1.3.1, there is no such
 entity: update once from the ESPHome add-on's *Install → Wirelessly*, or with one `esphome` command,
 and the entity arrives with the new image.

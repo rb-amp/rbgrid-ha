@@ -27,6 +27,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.loader import async_get_integration
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.helpers.typing import ConfigType
@@ -51,7 +52,6 @@ from .const import (
     STAT_IMPORT_MINUTE,
     STAT_IMPORT_SECOND,
     STATIC_URL,
-    VERSION,
 )
 from .hub import RbgridHub
 from .nodes import RbgridNodesCoordinator
@@ -75,6 +75,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
+async def _async_version(hass: HomeAssistant) -> str:
+    """The integration's version from manifest.json (the one source; a constant went stale once)."""
+    return str((await async_get_integration(hass, DOMAIN)).version or "0")
+
+
 async def _async_ensure_panel(hass: HomeAssistant) -> None:
     """The sidebar panel exists while at least one hub entry is loaded."""
     if hass.data.get(_PANEL):
@@ -86,7 +91,7 @@ async def _async_ensure_panel(hass: HomeAssistant) -> None:
         webcomponent_name=PANEL_ELEMENT,
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
-        module_url=f"{STATIC_URL}/rbgrid-panel.js?v={VERSION}",
+        module_url=f"{STATIC_URL}/rbgrid-panel.js?v={await _async_version(hass)}",
         embed_iframe=False,
         require_admin=True,
     )
@@ -137,7 +142,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RbgridConfigEntry) -> bo
         manufacturer="rbgrid",
         model="RBgrid panel",
         name=f"{hub.name} · RBgrid",
-        sw_version=VERSION,
+        sw_version=await _async_version(hass),
         configuration_url=f"homeassistant://{PANEL_URL_PATH}",
         entry_type=dr.DeviceEntryType.SERVICE,
     ).id
